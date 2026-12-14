@@ -1,0 +1,133 @@
+<div class="d-flex flex-column gap-4 tf-page">
+  <section [appSpotlightTilt]="'spot-only'" class="tf-hero-card p-3 p-md-4">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <span class="tf-module-icon text-primary" aria-hidden="true">
+          <app-tf-icon name="users" [size]="20" />
+        </span>
+        <div>
+          <h2 class="h4 fw-bold mb-1">User Administration</h2>
+          <p class="text-secondary small mb-0">Manage user roles and account access across TaskFlow.</p>
+        </div>
+      </div>
+      <form class="d-flex gap-2" (ngSubmit)="onSearch()">
+        <input
+          type="search"
+          name="search"
+          class="form-control form-control-sm"
+          placeholder="Search name or email..."
+          [(ngModel)]="searchTerm" />
+        <button type="submit" class="btn btn-primary btn-sm px-3">Search</button>
+        @if (searchTerm) {
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="onClearSearch()">Clear</button>
+        }
+      </form>
+    </div>
+  </section>
+
+  @if (successMessage()) {
+    <div class="alert alert-success alert-dismissible fade show small mb-0" role="status">
+      {{ successMessage() }}
+      <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set(null)"></button>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger small mb-0" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <section [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4">
+    @if (loading()) {
+      <div class="text-center py-5 text-secondary">
+        <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+        Loading users...
+      </div>
+    } @else if (users().length === 0) {
+      <div class="text-center py-5 text-secondary">
+        <span class="d-inline-flex p-3 rounded-3 bg-primary-subtle text-primary mb-2">
+          <app-tf-icon name="users" [size]="26" />
+        </span>
+        <p class="mb-0">No users matched your search.</p>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th class="small text-secondary">Name</th>
+              <th class="small text-secondary">Email</th>
+              <th class="small text-secondary">Role</th>
+              <th class="small text-secondary">Status</th>
+              <th class="small text-secondary">Created (UTC)</th>
+              <th class="small text-secondary text-end">Access</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of users(); track user.id) {
+              <tr>
+                <td class="fw-medium small">
+                  {{ user.fullName }}
+                  @if (user.id === currentUserId()) {
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1">You</span>
+                  }
+                </td>
+                <td class="small text-secondary">{{ user.email }}</td>
+                <td style="min-width: 170px;">
+                  <select
+                    class="form-select form-select-sm"
+                    [value]="user.role"
+                    [disabled]="user.id === currentUserId() || busy()"
+                    aria-label="User role"
+                    (change)="requestRoleChange(user, $event)">
+                    @for (roleOption of availableRoles; track roleOption) {
+                      <option [value]="roleOption">{{ formatRole(roleOption) }}</option>
+                    }
+                  </select>
+                </td>
+                <td>
+                  <app-status-badge
+                    [label]="user.isActive ? 'Active' : 'Inactive'"
+                    [tone]="user.isActive ? 'success' : 'danger'" />
+                </td>
+                <td class="small text-secondary">
+                  @if (user.createdAt) {
+                    {{ user.createdAt | date: 'mediumDate' : 'UTC' }}
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="text-end">
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    [class.btn-outline-danger]="user.isActive"
+                    [class.btn-outline-success]="!user.isActive"
+                    [disabled]="user.id === currentUserId() || busy()"
+                    (click)="requestStatusToggle(user)">
+                    {{ user.isActive ? 'Deactivate' : 'Activate' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination
+        [page]="page()"
+        [pageSize]="pageSize"
+        [totalCount]="totalCount()"
+        (pageChanged)="onPageChange($event)" />
+    }
+  </section>
+</div>
+
+<app-confirm-dialog
+  [isOpen]="pendingAction() !== null"
+  [title]="pendingAction()?.title ?? ''"
+  [message]="pendingAction()?.message ?? ''"
+  [confirmLabel]="pendingAction()?.confirmLabel ?? 'Confirm'"
+  [tone]="pendingAction()?.tone ?? 'primary'"
+  [busy]="busy()"
+  (confirmed)="confirmPendingAction()"
+  (cancelled)="cancelPendingAction()" />

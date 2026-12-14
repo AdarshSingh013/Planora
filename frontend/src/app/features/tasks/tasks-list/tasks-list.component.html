@@ -1,0 +1,198 @@
+<div class="d-flex flex-column gap-4 tf-page">
+  <section [appSpotlightTilt]="'spot-only'" class="tf-hero-card p-3 p-md-4">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <span class="tf-module-icon text-primary" aria-hidden="true">
+          <app-tf-icon name="check-square" [size]="20" />
+        </span>
+        <div>
+          <h2 class="h4 fw-bold mb-1">Tasks</h2>
+          <p class="text-secondary small mb-0">Track, filter, and update tasks across your accessible projects.</p>
+        </div>
+      </div>
+      @if (canCreate()) {
+        <a
+          routerLink="/tasks/new"
+          [queryParams]="selectedProjectId ? { projectId: selectedProjectId } : null"
+          class="btn btn-primary btn-sm px-3 d-inline-flex align-items-center gap-2">
+          <app-tf-icon name="plus" [size]="15" />
+          <span>New Task</span>
+        </a>
+      }
+    </div>
+
+    <form class="row g-2 mt-3" (ngSubmit)="onApplyFilters()">
+      <div class="col-12 col-md-4 col-lg-3">
+        <input
+          type="search"
+          name="search"
+          class="form-control form-control-sm"
+          placeholder="Search task title..."
+          [(ngModel)]="searchTerm" />
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <select name="projectId" class="form-select form-select-sm" [(ngModel)]="selectedProjectId" (change)="onApplyFilters()">
+          <option [ngValue]="null">All Projects</option>
+          @for (project of projects(); track project.id) {
+            <option [ngValue]="project.id">{{ project.projectName }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <select name="status" class="form-select form-select-sm" [(ngModel)]="selectedStatus" (change)="onApplyFilters()">
+          <option value="">All Statuses</option>
+          @for (opt of statusOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <select name="priority" class="form-select form-select-sm" [(ngModel)]="selectedPriority" (change)="onApplyFilters()">
+          <option value="">All Priorities</option>
+          @for (opt of priorityOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-lg-3">
+        <select name="assignedTo" class="form-select form-select-sm" [(ngModel)]="selectedAssigneeId" (change)="onApplyFilters()">
+          <option [ngValue]="null">All Assignees</option>
+          @for (user of assignees(); track user.id) {
+            <option [ngValue]="user.id">{{ user.fullName }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <input type="date" name="dueFrom" class="form-control form-control-sm" aria-label="Due from date" [(ngModel)]="dueFrom" />
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <input type="date" name="dueTo" class="form-control form-control-sm" aria-label="Due to date" [(ngModel)]="dueTo" />
+      </div>
+      <div class="col-12 col-lg-8 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary btn-sm px-3">Apply Filters</button>
+        @if (searchTerm || selectedProjectId || selectedStatus || selectedPriority || selectedAssigneeId || dueFrom || dueTo) {
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="onClearFilters()">Clear</button>
+        }
+      </div>
+    </form>
+  </section>
+
+  @if (successMessage()) {
+    <div class="alert alert-success alert-dismissible fade show small mb-0" role="status">
+      {{ successMessage() }}
+      <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set(null)"></button>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger small mb-0" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <section [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4">
+    @if (loading()) {
+      <div class="text-center py-5 text-secondary">
+        <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+        Loading tasks...
+      </div>
+    } @else if (tasks().length === 0) {
+      <div class="text-center py-5 text-secondary">
+        <span class="d-inline-flex p-3 rounded-3 bg-primary-subtle text-primary mb-2">
+          <app-tf-icon name="check-square" [size]="26" />
+        </span>
+        <p class="mb-2">No tasks matched your filters.</p>
+        @if (canCreate()) {
+          <a routerLink="/tasks/new" class="btn btn-primary btn-sm">Create a task</a>
+        }
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th class="small text-secondary">Task</th>
+              <th class="small text-secondary">Project</th>
+              <th class="small text-secondary">Assignee</th>
+              <th class="small text-secondary">Priority</th>
+              <th class="small text-secondary">Status</th>
+              <th class="small text-secondary">Due Date</th>
+              <th class="small text-secondary text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (task of tasks(); track task.id) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/tasks', task.id]" class="fw-semibold text-decoration-none">
+                    {{ task.title }}
+                  </a>
+                </td>
+                <td class="small">
+                  <a [routerLink]="['/projects', task.projectId]" class="text-decoration-none text-secondary">
+                    {{ task.projectName }}
+                  </a>
+                </td>
+                <td class="small text-secondary">{{ task.assigneeName || 'Unassigned' }}</td>
+                <td>
+                  <app-status-badge [label]="task.priority" [tone]="priorityTone(task.priority)" />
+                </td>
+                <td style="min-width: 150px;">
+                  @if (canChangeStatus(task)) {
+                    <select
+                      class="form-select form-select-sm"
+                      [value]="task.status"
+                      [disabled]="busy()"
+                      aria-label="Update task status"
+                      (change)="onQuickStatusChange(task, $event)">
+                      @for (opt of statusOptions; track opt.value) {
+                        <option [value]="opt.value">{{ opt.label }}</option>
+                      }
+                    </select>
+                  } @else {
+                    <app-status-badge [label]="formatStatus(task.status)" [tone]="statusTone(task.status)" />
+                  }
+                </td>
+                <td class="small text-nowrap">
+                  @if (task.dueDate) {
+                    <span [class.text-danger]="task.isOverdue" [class.fw-semibold]="task.isOverdue">
+                      {{ task.dueDate }}
+                    </span>
+                    @if (task.isOverdue) {
+                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle ms-1">Overdue</span>
+                    }
+                  } @else {
+                    <span class="text-muted">—</span>
+                  }
+                </td>
+                <td class="text-end text-nowrap">
+                  <div class="btn-group btn-group-sm">
+                    <a [routerLink]="['/tasks', task.id]" class="btn btn-outline-secondary">View</a>
+                    @if (canManageTask(task)) {
+                      <a [routerLink]="['/tasks', task.id, 'edit']" class="btn btn-outline-primary">Edit</a>
+                      <button type="button" class="btn btn-outline-danger" (click)="taskToDelete.set(task)">Delete</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination
+        [page]="page()"
+        [pageSize]="pageSize"
+        [totalCount]="totalCount()"
+        (pageChanged)="onPageChange($event)" />
+    }
+  </section>
+</div>
+
+<app-confirm-dialog
+  [isOpen]="taskToDelete() !== null"
+  title="Delete Task"
+  [message]="'Delete task &quot;' + (taskToDelete()?.title ?? '') + '&quot;? This action cannot be undone.'"
+  confirmLabel="Delete Task"
+  tone="danger"
+  [busy]="busy()"
+  (confirmed)="confirmDelete()"
+  (cancelled)="taskToDelete.set(null)" />

@@ -1,0 +1,192 @@
+<div class="d-flex flex-column gap-4 tf-page">
+  @if (loading()) {
+    <section class="tf-card p-5 text-center text-secondary">
+      <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+      Loading project details...
+    </section>
+  } @else if (errorMessage() && !project()) {
+    <section class="tf-card p-4">
+      <div class="alert alert-danger small mb-3" role="alert">{{ errorMessage() }}</div>
+      <a routerLink="/projects" class="btn btn-outline-secondary btn-sm">Back to Projects</a>
+    </section>
+  } @else if (project(); as detail) {
+    <section [appSpotlightTilt]="'spot-only'" class="tf-hero-card p-3 p-md-4">
+      <div class="d-flex flex-column flex-md-row align-items-md-start justify-content-between gap-3">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <a routerLink="/projects" class="text-decoration-none small text-secondary d-inline-flex align-items-center gap-1">
+              <app-tf-icon name="arrow-left" [size]="14" />
+              <span>Projects</span>
+            </a>
+            <span class="text-muted">/</span>
+            <app-status-badge [label]="statusLabel(detail.status)" [tone]="statusTone(detail.status)" />
+          </div>
+          <h2 class="h4 fw-bold mb-1">{{ detail.projectName }}</h2>
+          <p class="text-secondary mb-0">{{ detail.description || 'No description provided.' }}</p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+          <a
+            [routerLink]="['/projects', detail.id, 'board']"
+            class="btn btn-outline-secondary btn-sm px-3 d-inline-flex align-items-center gap-1">
+            <app-tf-icon name="columns-3" [size]="14" />
+            <span>Kanban Board</span>
+          </a>
+          <a
+            routerLink="/tasks"
+            [queryParams]="{ projectId: detail.id }"
+            class="btn btn-outline-secondary btn-sm px-3 d-inline-flex align-items-center gap-1">
+            <app-tf-icon name="check-square" [size]="14" />
+            <span>View Tasks</span>
+          </a>
+          @if (detail.canManage) {
+            <a
+              routerLink="/tasks/new"
+              [queryParams]="{ projectId: detail.id }"
+              class="btn btn-primary btn-sm px-3 d-inline-flex align-items-center gap-1">
+              <app-tf-icon name="plus" [size]="14" />
+              <span>Add Task</span>
+            </a>
+            <a [routerLink]="['/projects', detail.id, 'edit']" class="btn btn-outline-primary btn-sm px-3 d-inline-flex align-items-center gap-1">
+              <app-tf-icon name="pencil" [size]="14" />
+              <span>Edit</span>
+            </a>
+            <button type="button" class="btn btn-outline-danger btn-sm px-3 d-inline-flex align-items-center gap-1" (click)="confirmDeleteProject.set(true)">
+              <app-tf-icon name="trash-2" [size]="14" />
+              <span>Delete</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="row g-3 mt-3 pt-3 border-top">
+        <div class="col-6 col-md-3">
+          <div class="small text-secondary">Project Manager</div>
+          <div class="fw-semibold small">{{ detail.managerName }}</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="small text-secondary">Start Date</div>
+          <div class="fw-semibold small">{{ detail.startDate }}</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="small text-secondary">End Date</div>
+          <div class="fw-semibold small">{{ detail.endDate }}</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="small text-secondary">Created (UTC)</div>
+          <div class="fw-semibold small">{{ detail.createdAt | date: 'mediumDate' : 'UTC' }}</div>
+        </div>
+      </div>
+    </section>
+
+    @if (successMessage()) {
+      <div class="alert alert-success alert-dismissible fade show small mb-0" role="status">
+        {{ successMessage() }}
+        <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set(null)"></button>
+      </div>
+    }
+
+    @if (errorMessage()) {
+      <div class="alert alert-danger small mb-0" role="alert">{{ errorMessage() }}</div>
+    }
+
+    <section [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4">
+      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-3">
+        <div>
+          <h3 class="h6 fw-semibold mb-0">Project Members ({{ detail.members.length }})</h3>
+          <p class="small text-secondary mb-0">Team members granted access to this project.</p>
+        </div>
+
+        @if (detail.canManage) {
+          <form class="d-flex gap-2" (ngSubmit)="onAddMember()">
+            <select
+              name="userId"
+              class="form-select form-select-sm"
+              style="min-width: 220px;"
+              [(ngModel)]="selectedUserId"
+              [disabled]="busy() || availableUsersToAdd().length === 0">
+              <option [ngValue]="0">
+                {{ availableUsersToAdd().length === 0 ? 'All active users added' : 'Select active user...' }}
+              </option>
+              @for (candidate of availableUsersToAdd(); track candidate.id) {
+                <option [ngValue]="candidate.id">{{ candidate.fullName }} ({{ candidate.email }})</option>
+              }
+            </select>
+            <button
+              type="submit"
+              class="btn btn-primary btn-sm px-3 text-nowrap"
+              [disabled]="busy() || selectedUserId === 0">
+              Add Member
+            </button>
+          </form>
+        }
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th class="small text-secondary">Member</th>
+              <th class="small text-secondary">Email</th>
+              <th class="small text-secondary">Role</th>
+              <th class="small text-secondary">Joined (UTC)</th>
+              @if (detail.canManage) {
+                <th class="small text-secondary text-end">Actions</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (member of detail.members; track member.userId) {
+              <tr>
+                <td class="small fw-medium">
+                  {{ member.fullName }}
+                  @if (member.isManager) {
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1">Manager</span>
+                  }
+                </td>
+                <td class="small text-secondary">{{ member.email }}</td>
+                <td class="small">{{ member.role }}</td>
+                <td class="small text-secondary">{{ member.joinedAt | date: 'mediumDate' : 'UTC' }}</td>
+                @if (detail.canManage) {
+                  <td class="text-end">
+                    @if (member.isManager) {
+                      <span class="small text-muted">Replace manager to remove</span>
+                    } @else {
+                      <button
+                        type="button"
+                        class="btn btn-outline-danger btn-sm"
+                        [disabled]="busy()"
+                        (click)="memberToRemove.set(member)">
+                        Remove
+                      </button>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <app-confirm-dialog
+      [isOpen]="confirmDeleteProject()"
+      title="Delete Project"
+      [message]="'Delete project &quot;' + detail.projectName + '&quot;? All membership records will be permanently removed.'"
+      confirmLabel="Delete Project"
+      tone="danger"
+      [busy]="busy()"
+      (confirmed)="confirmDelete()"
+      (cancelled)="confirmDeleteProject.set(false)" />
+
+    <app-confirm-dialog
+      [isOpen]="memberToRemove() !== null"
+      title="Remove Project Member"
+      [message]="'Remove ' + (memberToRemove()?.fullName ?? '') + ' from this project?'"
+      confirmLabel="Remove Member"
+      tone="danger"
+      [busy]="busy()"
+      (confirmed)="confirmRemoveMember()"
+      (cancelled)="memberToRemove.set(null)" />
+  }
+</div>

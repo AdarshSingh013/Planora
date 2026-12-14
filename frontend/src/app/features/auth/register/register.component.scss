@@ -1,0 +1,18 @@
+.tf-auth-page {
+  position: relative;
+  background: transparent;
+}
+
+.tf-auth-card {
+  position: relative;
+  z-index: 1;
+  max-width: 460px;
+}
+
+.tf-auth-logo {
+  width: 3.1rem;
+  height: 3.1rem;
+  background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(79, 70, 229, 0.28);
+}

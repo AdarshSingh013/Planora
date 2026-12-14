@@ -1,0 +1,174 @@
+<div class="d-flex flex-column gap-4 tf-page">
+  <section class="tf-hero-card p-3 p-md-4">
+    <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+      <div class="d-flex align-items-start gap-3">
+        <span class="tf-module-icon text-primary flex-shrink-0" aria-hidden="true">
+          <app-tf-icon name="columns-3" [size]="20" />
+        </span>
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Kanban Board</span>
+            @if (projectName()) {
+              <a [routerLink]="['/projects', selectedProjectId()]" class="small text-decoration-none text-secondary">
+                {{ projectName() }}
+              </a>
+            }
+          </div>
+          <h2 class="h4 fw-bold mb-1">{{ projectName() || 'Project Kanban Board' }}</h2>
+          <p class="text-secondary small mb-0">
+            Drag and drop authorized task cards across columns to update workflow status.
+          </p>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        @if (accessibleProjects().length > 0) {
+          <select
+            class="form-select form-select-sm tf-board-select"
+            aria-label="Select project board"
+            [ngModel]="selectedProjectId()"
+            (ngModelChange)="onProjectSelected($event)">
+            @for (proj of accessibleProjects(); track proj.id) {
+              <option [ngValue]="proj.id">{{ proj.projectName }}</option>
+            }
+          </select>
+        }
+
+        <select
+          class="form-select form-select-sm tf-board-select"
+          aria-label="Filter by assignee"
+          [ngModel]="assigneeFilter()"
+          (ngModelChange)="onAssigneeFilterChange($event)">
+          <option value="ALL">All Assignees</option>
+          <option value="UNASSIGNED">Unassigned</option>
+          @for (member of members(); track member.userId) {
+            <option [value]="member.userId.toString()">{{ member.fullName }}</option>
+          }
+        </select>
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
+          [disabled]="loadingBoard() || selectedProjectId() === 0"
+          (click)="refreshBoard()">
+          <app-tf-icon name="refresh-cw" [size]="14" />
+          <span>Refresh</span>
+        </button>
+
+        @if (canManageProject() && canCreateTask()) {
+          <a
+            routerLink="/tasks/new"
+            [queryParams]="{ projectId: selectedProjectId() }"
+            class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+            <app-tf-icon name="plus" [size]="14" />
+            <span>Add Task</span>
+          </a>
+        }
+      </div>
+    </div>
+  </section>
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger alert-dismissible fade show small mb-0 d-flex align-items-center gap-2" role="alert">
+      <app-tf-icon name="alert-triangle" [size]="16" />
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="btn-close ms-auto" aria-label="Close" (click)="errorMessage.set(null)"></button>
+    </div>
+  }
+
+  @if (loadingProjects() || loadingBoard()) {
+    <section class="tf-card p-5 text-center text-secondary">
+      <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+      Loading Kanban board...
+    </section>
+  } @else if (accessibleProjects().length === 0 && selectedProjectId() === 0) {
+    <section class="tf-card p-5 text-center text-secondary">
+      <span class="d-inline-flex p-3 rounded-3 bg-primary-subtle text-primary mb-2">
+        <app-tf-icon name="columns-3" [size]="26" />
+      </span>
+      <p class="mb-2">No accessible projects found for a Kanban board.</p>
+      <a routerLink="/projects" class="btn btn-outline-primary btn-sm">View Projects</a>
+    </section>
+  } @else {
+    <section class="row g-3" cdkDropListGroup>
+      @for (column of visibleColumns(); track column.status) {
+        <div class="col-12 col-md-6 col-xl-3 d-flex">
+          <div class="tf-board-column tf-card p-3 w-100 d-flex flex-column" [attr.data-status]="column.status">
+            <div class="d-flex align-items-center justify-content-between pb-2 mb-3 border-bottom">
+              <h3 class="h6 fw-semibold mb-0">{{ column.label }}</h3>
+              <span class="badge rounded-pill tf-column-count">{{ column.tasks.length }}</span>
+            </div>
+
+            <div
+              class="tf-drop-zone d-flex flex-column gap-2 flex-grow-1"
+              cdkDropList
+              [id]="column.status"
+              [cdkDropListData]="column.tasks"
+              (cdkDropListDropped)="onCardDrop($event, column)">
+              @if (column.tasks.length === 0) {
+                <div class="tf-empty-column text-center text-secondary small py-4 px-2 rounded-2">
+                  No tasks in {{ column.label }}
+                </div>
+              }
+
+              @for (card of column.tasks; track card.id) {
+                <div
+                  [appSpotlightTilt]="card.canChangeStatus ? true : false"
+                  [tiltMax]="4"
+                  class="tf-task-card p-3 rounded-3 border"
+                  cdkDrag
+                  [cdkDragData]="card"
+                  [cdkDragDisabled]="!card.canChangeStatus || savingTaskId() === card.id"
+                  [class.tf-card-locked]="!card.canChangeStatus"
+                  [class.tf-card-saving]="savingTaskId() === card.id">
+                  <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                    <a
+                      [routerLink]="['/tasks', card.id]"
+                      class="fw-semibold small text-body text-decoration-none tf-card-title">
+                      {{ card.title }}
+                    </a>
+                    @if (!card.canChangeStatus) {
+                      <span
+                        class="text-secondary flex-shrink-0"
+                        title="Only Admin, the managing PM, or the assignee can move this task">
+                        <app-tf-icon name="lock" [size]="14" />
+                      </span>
+                    } @else {
+                      <span class="text-secondary flex-shrink-0">
+                        <app-tf-icon name="grip-vertical" [size]="15" />
+                      </span>
+                    }
+                  </div>
+
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <app-status-badge [label]="card.priority" [tone]="priorityTone(card.priority)" />
+                    @if (card.dueDate) {
+                      <span
+                        class="small text-nowrap d-inline-flex align-items-center gap-1"
+                        [class.text-danger]="card.isOverdue"
+                        [class.fw-semibold]="card.isOverdue"
+                        [class.text-secondary]="!card.isOverdue">
+                        <app-tf-icon name="calendar" [size]="13" />
+                        <span>{{ card.dueDate }}</span>
+                      </span>
+                    }
+                  </div>
+
+                  <div class="d-flex align-items-center justify-content-between pt-2 border-top small text-secondary">
+                    <span class="text-truncate d-inline-flex align-items-center gap-1">
+                      <app-tf-icon name="user" [size]="13" />
+                      <span>{{ card.assigneeName || 'Unassigned' }}</span>
+                    </span>
+                    @if (savingTaskId() === card.id) {
+                      <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </section>
+  }
+</div>

@@ -1,0 +1,79 @@
+.tf-identity-card {
+  padding: 0;
+}
+
+.tf-identity-banner {
+  height: 92px;
+  background: linear-gradient(125deg, #4f46e5 0%, #6366f1 52%, #06b6d4 100%);
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.25) 1px, transparent 1px);
+    background-size: 14px 14px;
+    opacity: 0.6;
+  }
+}
+
+.tf-identity-body {
+  margin-top: -42px;
+  position: relative;
+  z-index: 2;
+}
+
+.tf-identity-avatar {
+  width: 82px;
+  height: 82px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #ffffff 0%, #eef2ff 100%);
+  border: 4px solid #ffffff;
+  color: #4f46e5;
+  font-family: var(--tf-font-display);
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  box-shadow: 0 10px 24px -6px rgba(79, 70, 229, 0.25);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tf-identity-card:hover .tf-identity-avatar {
+  transform: scale(1.04) translateY(-2px);
+}
+
+.tf-meta-item {
+  background-color: #f8fafc;
+  border: 1px solid var(--tf-border);
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+
+  &:hover {
+    background-color: #ffffff;
+    border-color: rgba(79, 70, 229, 0.28);
+  }
+}
+
+.tf-eye-btn {
+  border-color: var(--tf-border);
+  background-color: #f8fafc;
+}
+
+.tf-rule-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.74rem;
+  font-weight: 500;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background-color: #f8fafc;
+  color: var(--tf-text-secondary);
+  border: 1px solid var(--tf-border);
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+
+  &.tf-rule-met {
+    background-color: #ecfdf5;
+    color: #047857;
+    border-color: #a7f3d0;
+  }
+}

@@ -1,0 +1,83 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: taskflow-sqlserver
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${SA_PASSWORD:?SA_PASSWORD environment variable is required}"
+      MSSQL_PID: "Developer"
+    ports:
+      - "${DB_PORT:-1433}:1433"
+    volumes:
+      - taskflow_sql_data:/var/opt/mssql
+    networks:
+      - taskflow_net
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: taskflow-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: "${ASPNETCORE_ENVIRONMENT:-Production}"
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=TaskFlowDb;User Id=sa;Password=${SA_PASSWORD:?SA_PASSWORD environment variable is required};TrustServerCertificate=True;"
+      Cors__AllowedOrigins__0: "${Cors__AllowedOrigins__0:-http://localhost:8080}"
+      Jwt__Key: "${Jwt__Key:?Jwt__Key environment variable is required (at least 32 characters)}"
+      Jwt__Issuer: "${Jwt__Issuer:-TaskFlow.Api}"
+      Jwt__Audience: "${Jwt__Audience:-TaskFlow.Web}"
+      Jwt__ExpirationMinutes: "${Jwt__ExpirationMinutes:-60}"
+      SeedAdmin__FullName: "${SeedAdmin__FullName:-System Administrator}"
+      SeedAdmin__Email: "${SeedAdmin__Email:-}"
+      SeedAdmin__Password: "${SeedAdmin__Password:-}"
+    ports:
+      - "127.0.0.1:${API_PORT:-5200}:8080"
+    expose:
+      - "8080"
+    networks:
+      - taskflow_net
+    healthcheck:
+      test: ["CMD", "/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q '200'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: taskflow-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_UPSTREAM: "${API_UPSTREAM:-http://api:8080}"
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    networks:
+      - taskflow_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/nginx-health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  taskflow_sql_data:
+
+networks:
+  taskflow_net:
+    driver: bridge

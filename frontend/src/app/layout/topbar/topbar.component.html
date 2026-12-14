@@ -1,0 +1,230 @@
+<header class="tf-topbar border-bottom px-3 px-lg-4 position-sticky top-0">
+  <div class="tf-topbar-inner d-flex align-items-center justify-content-between gap-2 gap-md-3 mx-auto">
+    <!-- Left: Brand + Horizontal Primary Links -->
+    <div class="d-flex align-items-center gap-3 gap-xl-4 min-w-0">
+      <button
+        type="button"
+        class="btn btn-outline-secondary btn-sm d-lg-none px-2"
+        aria-label="Toggle workspace navigation"
+        [attr.aria-expanded]="mobileNavOpen()"
+        (click)="toggleMobileNav()">
+        <app-tf-icon [name]="mobileNavOpen() ? 'x' : 'menu'" [size]="18" />
+      </button>
+
+      <a routerLink="/dashboard" class="d-flex align-items-center gap-2 text-decoration-none flex-shrink-0">
+        <span class="tf-brand-mark d-inline-flex align-items-center justify-content-center">
+          <app-tf-icon name="layers" [size]="18" />
+        </span>
+        <span class="fw-bold text-dark tf-brand-text">TaskFlow</span>
+      </a>
+
+      <nav class="d-none d-lg-flex align-items-center gap-1" aria-label="Workspace navigation">
+        @for (item of navItems(); track item.route) {
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="tf-nav-active"
+            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+            class="tf-top-nav-link d-inline-flex align-items-center gap-2">
+            <app-tf-icon [name]="item.icon" [size]="15" />
+            <span>{{ item.label }}</span>
+          </a>
+        }
+      </nav>
+    </div>
+
+    <!-- Center: Command Bar Trigger -->
+    <div class="d-none d-md-flex flex-grow-1 justify-content-center px-2">
+      <button
+        type="button"
+        class="tf-command-trigger d-flex align-items-center justify-content-between gap-3 w-100"
+        aria-label="Open command search"
+        (click)="openCommandBar()">
+        <span class="d-flex align-items-center gap-2 text-secondary small text-truncate">
+          <app-tf-icon name="search" [size]="15" />
+          <span class="text-truncate">Search modules, projects, tasks...</span>
+        </span>
+        <span class="tf-kbd flex-shrink-0">Ctrl K</span>
+      </button>
+    </div>
+
+    <!-- Right: Mobile Search, Notifications, Profile, Logout -->
+    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+      <button
+        type="button"
+        class="btn btn-outline-secondary btn-sm d-md-none tf-icon-btn"
+        aria-label="Open command search"
+        (click)="openCommandBar()">
+        <app-tf-icon name="search" [size]="16" />
+      </button>
+
+      @if (currentUser(); as user) {
+        <div class="position-relative">
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm position-relative d-inline-flex align-items-center justify-content-center tf-icon-btn"
+            aria-label="Notifications"
+            [attr.aria-expanded]="panelOpen()"
+            aria-controls="tf-notification-panel"
+            (click)="toggleNotificationsPanel()">
+            <app-tf-icon name="bell" [size]="16" />
+            @if (unreadCount() > 0) {
+              <span
+                class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger tf-unread-badge"
+                data-testid="unread-count">
+                {{ unreadBadgeText() }}
+                <span class="visually-hidden">unread notifications</span>
+              </span>
+            }
+          </button>
+
+          @if (panelOpen()) {
+            <section
+              id="tf-notification-panel"
+              class="tf-notification-panel shadow-lg"
+              aria-label="Notifications panel">
+              <div class="tf-notif-header d-flex align-items-center justify-content-between py-2 px-3 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="fw-semibold small text-dark">Notifications</span>
+                  @if (unreadCount() > 0) {
+                    <app-status-badge [label]="unreadCount() + ' unread'" tone="primary" />
+                  }
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-link text-decoration-none p-1 text-secondary"
+                  aria-label="Refresh notifications"
+                  [disabled]="notificationsLoading()"
+                  (click)="refreshNotifications()">
+                  <app-tf-icon name="refresh-cw" [size]="14" [class.tf-spin]="notificationsLoading()" />
+                </button>
+              </div>
+
+              <div class="tf-notification-body">
+                @if (notificationsLoading() && notifications().length === 0) {
+                  <div class="p-4 text-center text-secondary small">
+                    <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+                    <div>Loading notifications...</div>
+                  </div>
+                } @else if (notificationsError()) {
+                  <div class="p-3">
+                    <div class="alert alert-danger d-flex flex-column gap-2 mb-0 small" role="alert">
+                      <span>{{ notificationsError() }}</span>
+                      <div>
+                        <button type="button" class="btn btn-sm btn-outline-danger" (click)="refreshNotifications()">
+                          Retry
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                } @else if (notifications().length === 0) {
+                  <div class="p-4 text-center text-secondary">
+                    <app-tf-icon name="bell-off" [size]="24" class="text-secondary mb-2" />
+                    <p class="small mb-0">You're all caught up. No notifications yet.</p>
+                  </div>
+                } @else {
+                  <ul class="list-group list-group-flush">
+                    @for (item of notifications(); track item.id) {
+                      <li
+                        class="list-group-item px-3 py-2 tf-notif-item"
+                        [class.tf-notif-unread]="!item.isRead"
+                        role="button"
+                        tabindex="0"
+                        (click)="onOpenNotification(item)"
+                        (keydown.enter)="onOpenNotification(item)">
+                        <div class="d-flex align-items-start gap-2">
+                          <span class="tf-notif-type-icon mt-1 flex-shrink-0">
+                            <app-tf-icon [name]="getTypeIcon(item.type)" [size]="15" />
+                          </span>
+                          <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                              <span class="tf-type-pill">{{ formatTypeLabel(item.type) }}</span>
+                              <span class="text-muted tf-notif-time flex-shrink-0">
+                                {{ item.createdAt | date: 'MMM d, HH:mm' : 'UTC' }} UTC
+                              </span>
+                            </div>
+                            <p class="small mb-1 text-dark text-break" [class.fw-semibold]="!item.isRead">
+                              {{ item.message }}
+                            </p>
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                              @if (item.taskTitle) {
+                                <span class="small text-truncate tf-task-link">
+                                  {{ item.taskTitle }}
+                                </span>
+                              } @else {
+                                <span></span>
+                              }
+
+                              @if (!item.isRead) {
+                                <button
+                                  type="button"
+                                  class="btn btn-sm btn-link text-decoration-none p-0 small flex-shrink-0"
+                                  [disabled]="isMarking(item.id)"
+                                  (click)="onMarkAsRead(item, $event)">
+                                  {{ isMarking(item.id) ? 'Marking...' : 'Mark read' }}
+                                </button>
+                              }
+                            </div>
+                          </div>
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            </section>
+          }
+        </div>
+
+        <app-status-badge class="d-none d-xl-inline-flex" [label]="roleLabel()" tone="primary" />
+
+        <a
+          routerLink="/profile"
+          class="tf-profile-link d-inline-flex align-items-center gap-2 text-decoration-none"
+          title="Profile & Settings">
+          <span class="tf-avatar d-inline-flex align-items-center justify-content-center rounded-circle">
+            <app-tf-icon name="user" [size]="15" />
+          </span>
+          <span class="small fw-medium text-dark d-none d-xl-inline text-truncate" style="max-width: 120px;">
+            {{ user.fullName }}
+          </span>
+        </a>
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
+          aria-label="Logout"
+          (click)="onLogout()">
+          <app-tf-icon name="log-out" [size]="15" />
+          <span class="d-none d-sm-inline">Logout</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Mobile Drawer Navigation -->
+  @if (mobileNavOpen()) {
+    <nav class="tf-mobile-nav d-lg-none border-top px-3 py-2" aria-label="Mobile workspace navigation">
+      <div class="d-flex flex-column gap-1">
+        @for (item of navItems(); track item.route) {
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="tf-nav-active"
+            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+            class="tf-top-nav-link d-flex align-items-center gap-2 py-2"
+            (click)="closeMobileNav()">
+            <app-tf-icon [name]="item.icon" [size]="16" />
+            <span>{{ item.label }}</span>
+          </a>
+        }
+        <a
+          routerLink="/profile"
+          routerLinkActive="tf-nav-active"
+          class="tf-top-nav-link d-flex align-items-center gap-2 py-2"
+          (click)="closeMobileNav()">
+          <app-tf-icon name="user" [size]="16" />
+          <span>Profile &amp; Security</span>
+        </a>
+      </div>
+    </nav>
+  }
+</header>

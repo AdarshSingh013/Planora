@@ -1,0 +1,289 @@
+<div class="d-flex flex-column gap-4 tf-page">
+  <!-- Clean Open Header -->
+  <section class="pt-1">
+    <div class="d-flex flex-column flex-sm-row align-items-sm-end justify-content-between gap-3">
+      <div>
+        <span class="tf-shiny-pill d-inline-flex align-items-center gap-1 px-2 py-1 rounded-pill small fw-semibold mb-2">
+          <app-tf-icon name="lock" [size]="13" />
+          <span>Identity &amp; Access Control</span>
+        </span>
+        <h2 class="h2 fw-bold mb-1 tf-gradient-text">Profile &amp; Security</h2>
+        <p class="text-secondary mb-0 small">
+          Manage your public workspace identity, review role permissions, and keep your password secure.
+        </p>
+      </div>
+      @if (user(); as current) {
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          <app-status-badge [label]="roleLabel()" tone="primary" />
+          <app-status-badge
+            [label]="current.isActive ? 'Active Account' : 'Inactive'"
+            [tone]="current.isActive ? 'success' : 'danger'" />
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="row g-4 align-items-start">
+    <!-- Left Column: Identity Showcase Card -->
+    <div class="col-12 col-lg-4 tf-stagger-item">
+      <div [appSpotlightTilt]="true" [tiltMax]="4" class="tf-card tf-identity-card overflow-hidden">
+        <div class="tf-identity-banner"></div>
+
+        <div class="px-4 pb-4 text-center tf-identity-body">
+          <div class="tf-identity-avatar mx-auto d-flex align-items-center justify-content-center shadow-sm">
+            {{ initials() }}
+          </div>
+
+          @if (user(); as current) {
+            <h3 class="h5 fw-bold mt-3 mb-1 text-dark">{{ current.fullName }}</h3>
+            <p class="small text-secondary mb-3 text-break">{{ current.email }}</p>
+
+            <div class="d-flex justify-content-center gap-2 mb-4">
+              <app-status-badge [label]="roleLabel()" tone="primary" />
+              <app-status-badge
+                [label]="current.isActive ? 'Active' : 'Inactive'"
+                [tone]="current.isActive ? 'success' : 'danger'" />
+            </div>
+
+            <div class="tf-meta-grid text-start d-flex flex-column gap-2 pt-3 border-top">
+              <div class="tf-meta-item d-flex align-items-center justify-content-between p-2 rounded-3">
+                <span class="small text-secondary d-inline-flex align-items-center gap-2">
+                  <app-tf-icon name="users" [size]="14" class="text-primary" />
+                  <span>Workspace Role</span>
+                </span>
+                <span class="small fw-semibold text-dark">{{ roleLabel() }}</span>
+              </div>
+
+              <div class="tf-meta-item d-flex align-items-center justify-content-between p-2 rounded-3">
+                <span class="small text-secondary d-inline-flex align-items-center gap-2">
+                  <app-tf-icon name="calendar" [size]="14" class="text-info" />
+                  <span>Member Since</span>
+                </span>
+                <span class="small fw-semibold text-dark">{{ current.createdAt | date: 'mediumDate' : 'UTC' }}</span>
+              </div>
+
+              <div class="tf-meta-item d-flex align-items-center justify-content-between p-2 rounded-3">
+                <span class="small text-secondary d-inline-flex align-items-center gap-2">
+                  <app-tf-icon name="check-circle-2" [size]="14" class="text-success" />
+                  <span>Session Auth</span>
+                </span>
+                <span class="small fw-semibold text-dark">JWT Verified</span>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Edit Display Name + Password & Security -->
+    <div class="col-12 col-lg-8">
+      <div class="d-flex flex-column gap-4">
+        <!-- Edit Profile Card -->
+        <div [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4 tf-stagger-item" style="animation-delay: 50ms;">
+          <div class="d-flex align-items-start gap-3 mb-3">
+            <span class="tf-module-icon" aria-hidden="true">
+              <app-tf-icon name="pencil" [size]="18" />
+            </span>
+            <div>
+              <h3 class="h6 fw-bold mb-1 text-dark">Display Profile</h3>
+              <p class="small text-secondary mb-0">
+                Your full name appears across project teams, Kanban assignments, comments, and activity logs.
+              </p>
+            </div>
+          </div>
+
+          @if (profileSuccess()) {
+            <div class="alert alert-success small py-2 d-flex align-items-center gap-2" role="status">
+              <app-tf-icon name="check-circle-2" [size]="15" />
+              <span>{{ profileSuccess() }}</span>
+            </div>
+          }
+          @if (profileError()) {
+            <div class="alert alert-danger small py-2 d-flex align-items-center gap-2" role="alert">
+              <app-tf-icon name="alert-circle" [size]="15" />
+              <span>{{ profileError() }}</span>
+            </div>
+          }
+
+          <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()" novalidate>
+            <div class="row g-3 align-items-end">
+              <div class="col-12 col-md-8">
+                <label for="profileFullName" class="form-label small fw-semibold">Full Name</label>
+                <input
+                  id="profileFullName"
+                  type="text"
+                  class="form-control"
+                  formControlName="fullName"
+                  placeholder="Enter your display name"
+                  [class.is-invalid]="profileForm.controls.fullName.touched && profileForm.controls.fullName.invalid" />
+                @if (profileForm.controls.fullName.touched && profileForm.controls.fullName.hasError('required')) {
+                  <div class="invalid-feedback">Full name is required.</div>
+                } @else if (profileForm.controls.fullName.touched && profileForm.controls.fullName.hasError('minlength')) {
+                  <div class="invalid-feedback">Full name must be at least 2 characters.</div>
+                }
+              </div>
+
+              <div class="col-12 col-md-4 d-grid d-md-flex justify-content-md-end">
+                <button type="submit" class="btn btn-primary px-4 d-inline-flex align-items-center justify-content-center gap-2" [disabled]="savingProfile()">
+                  @if (savingProfile()) {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span>Saving...</span>
+                  } @else {
+                    <app-tf-icon name="check-circle-2" [size]="15" />
+                    <span>Save Changes</span>
+                  }
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Change Password & Security Card -->
+        <div [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4 tf-stagger-item" style="animation-delay: 100ms;">
+          <div class="d-flex align-items-start gap-3 mb-3">
+            <span class="tf-module-icon" aria-hidden="true">
+              <app-tf-icon name="lock" [size]="18" />
+            </span>
+            <div>
+              <h3 class="h6 fw-bold mb-1 text-dark">Password &amp; Security</h3>
+              <p class="small text-secondary mb-0">
+                Use a strong unique password with at least 8 characters, mixed case letters, and a number.
+              </p>
+            </div>
+          </div>
+
+          @if (passwordSuccess()) {
+            <div class="alert alert-success small py-2 d-flex align-items-center gap-2" role="status">
+              <app-tf-icon name="check-circle-2" [size]="15" />
+              <span>{{ passwordSuccess() }}</span>
+            </div>
+          }
+          @if (passwordError()) {
+            <div class="alert alert-danger small py-2 d-flex align-items-center gap-2" role="alert">
+              <app-tf-icon name="alert-circle" [size]="15" />
+              <span>{{ passwordError() }}</span>
+            </div>
+          }
+
+          <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()" novalidate>
+            <div class="mb-3">
+              <label for="currentPassword" class="form-label small fw-semibold">Current Password</label>
+              <div class="input-group">
+                <input
+                  id="currentPassword"
+                  [type]="showCurrentPassword() ? 'text' : 'password'"
+                  class="form-control"
+                  formControlName="currentPassword"
+                  autocomplete="current-password"
+                  placeholder="Enter current password"
+                  [class.is-invalid]="passwordForm.controls.currentPassword.touched && passwordForm.controls.currentPassword.invalid" />
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary tf-eye-btn"
+                  [attr.aria-label]="showCurrentPassword() ? 'Hide current password' : 'Show current password'"
+                  (click)="toggleCurrentPassword()">
+                  <app-tf-icon [name]="showCurrentPassword() ? 'eye-off' : 'eye'" [size]="16" />
+                </button>
+                @if (passwordForm.controls.currentPassword.touched && passwordForm.controls.currentPassword.hasError('required')) {
+                  <div class="invalid-feedback">Current password is required.</div>
+                }
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-md-6">
+                <label for="newPassword" class="form-label small fw-semibold">New Password</label>
+                <div class="input-group">
+                  <input
+                    id="newPassword"
+                    [type]="showNewPassword() ? 'text' : 'password'"
+                    class="form-control"
+                    formControlName="newPassword"
+                    autocomplete="new-password"
+                    placeholder="Create strong password"
+                    [class.is-invalid]="passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.invalid" />
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary tf-eye-btn"
+                    [attr.aria-label]="showNewPassword() ? 'Hide new password' : 'Show new password'"
+                    (click)="toggleNewPassword()">
+                    <app-tf-icon [name]="showNewPassword() ? 'eye-off' : 'eye'" [size]="16" />
+                  </button>
+                  @if (passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.hasError('required')) {
+                    <div class="invalid-feedback">New password is required.</div>
+                  } @else if (passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.hasError('passwordComplexity')) {
+                    <div class="invalid-feedback">
+                      Password must be at least 8 characters with uppercase, lowercase, and a digit.
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label for="confirmNewPassword" class="form-label small fw-semibold">Confirm New Password</label>
+                <div class="input-group">
+                  <input
+                    id="confirmNewPassword"
+                    [type]="showConfirmPassword() ? 'text' : 'password'"
+                    class="form-control"
+                    formControlName="confirmNewPassword"
+                    autocomplete="new-password"
+                    placeholder="Re-enter new password"
+                    [class.is-invalid]="passwordForm.controls.confirmNewPassword.touched && (passwordForm.controls.confirmNewPassword.invalid || passwordForm.hasError('passwordsMismatch'))" />
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary tf-eye-btn"
+                    [attr.aria-label]="showConfirmPassword() ? 'Hide confirm password' : 'Show confirm password'"
+                    (click)="toggleConfirmPassword()">
+                    <app-tf-icon [name]="showConfirmPassword() ? 'eye-off' : 'eye'" [size]="16" />
+                  </button>
+                  @if (passwordForm.controls.confirmNewPassword.touched && passwordForm.controls.confirmNewPassword.hasError('required')) {
+                    <div class="invalid-feedback">Please confirm your new password.</div>
+                  } @else if (passwordForm.controls.confirmNewPassword.touched && passwordForm.hasError('passwordsMismatch')) {
+                    <div class="invalid-feedback">Passwords do not match.</div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Security Checklist Pills -->
+            <div class="d-flex flex-wrap gap-2 mb-4" aria-label="Password strength checklist">
+              <span class="tf-rule-pill" [class.tf-rule-met]="hasMinLength()">
+                <app-tf-icon [name]="hasMinLength() ? 'check-circle-2' : 'alert-circle'" [size]="12" />
+                <span>8+ characters</span>
+              </span>
+              <span class="tf-rule-pill" [class.tf-rule-met]="hasUppercase()">
+                <app-tf-icon [name]="hasUppercase() ? 'check-circle-2' : 'alert-circle'" [size]="12" />
+                <span>Uppercase</span>
+              </span>
+              <span class="tf-rule-pill" [class.tf-rule-met]="hasLowercase()">
+                <app-tf-icon [name]="hasLowercase() ? 'check-circle-2' : 'alert-circle'" [size]="12" />
+                <span>Lowercase</span>
+              </span>
+              <span class="tf-rule-pill" [class.tf-rule-met]="hasDigit()">
+                <app-tf-icon [name]="hasDigit() ? 'check-circle-2' : 'alert-circle'" [size]="12" />
+                <span>Number</span>
+              </span>
+              <span class="tf-rule-pill" [class.tf-rule-met]="passwordsMatch()">
+                <app-tf-icon [name]="passwordsMatch() ? 'check-circle-2' : 'alert-circle'" [size]="12" />
+                <span>Passwords match</span>
+              </span>
+            </div>
+
+            <div class="d-flex justify-content-end pt-2 border-top">
+              <button type="submit" class="btn btn-outline-primary px-4 d-inline-flex align-items-center gap-2" [disabled]="savingPassword()">
+                @if (savingPassword()) {
+                  <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                  <span>Updating...</span>
+                } @else {
+                  <app-tf-icon name="lock" [size]="15" />
+                  <span>Update Password</span>
+                }
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

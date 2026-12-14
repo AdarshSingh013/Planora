@@ -1,0 +1,147 @@
+<div class="d-flex flex-column gap-4 tf-page">
+  <section [appSpotlightTilt]="'spot-only'" class="tf-hero-card p-3 p-md-4">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <span class="tf-module-icon text-primary" aria-hidden="true">
+          <app-tf-icon name="folder-kanban" [size]="20" />
+        </span>
+        <div>
+          <h2 class="h4 fw-bold mb-1">Projects</h2>
+          <p class="text-secondary small mb-0">View and manage workspace projects according to your role.</p>
+        </div>
+      </div>
+      @if (canCreate()) {
+        <a routerLink="/projects/new" class="btn btn-primary btn-sm px-3 d-inline-flex align-items-center gap-2">
+          <app-tf-icon name="plus" [size]="15" />
+          <span>New Project</span>
+        </a>
+      }
+    </div>
+
+    <form class="row g-2 mt-3" (ngSubmit)="onFilter()">
+      <div class="col-12 col-md-6 col-lg-5">
+        <input
+          type="search"
+          name="search"
+          class="form-control form-control-sm"
+          placeholder="Search project name..."
+          [(ngModel)]="searchTerm" />
+      </div>
+      <div class="col-12 col-sm-6 col-md-3 col-lg-3">
+        <select
+          name="status"
+          class="form-select form-select-sm"
+          [(ngModel)]="statusFilter"
+          (change)="onFilter()">
+          <option value="">All Statuses</option>
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ statusLabel(s) }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-12 col-sm-6 col-md-3 col-lg-4 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-primary btn-sm px-3">Filter</button>
+        @if (searchTerm || statusFilter) {
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="onClearFilters()">Clear</button>
+        }
+      </div>
+    </form>
+  </section>
+
+  @if (successMessage()) {
+    <div class="alert alert-success alert-dismissible fade show small mb-0" role="status">
+      {{ successMessage() }}
+      <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set(null)"></button>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger small mb-0" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <section [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4">
+    @if (loading()) {
+      <div class="text-center py-5 text-secondary">
+        <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+        Loading projects...
+      </div>
+    } @else if (projects().length === 0) {
+      <div class="text-center py-5 text-secondary">
+        <span class="d-inline-flex p-3 rounded-3 bg-primary-subtle text-primary mb-2">
+          <app-tf-icon name="folder-x" [size]="26" />
+        </span>
+        <p class="mb-2">No accessible projects found.</p>
+        @if (canCreate()) {
+          <a routerLink="/projects/new" class="btn btn-primary btn-sm">Create your first project</a>
+        }
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th class="small text-secondary">Project</th>
+              <th class="small text-secondary">Manager</th>
+              <th class="small text-secondary">Timeline</th>
+              <th class="small text-secondary">Status</th>
+              <th class="small text-secondary">Created</th>
+              <th class="small text-secondary text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (project of projects(); track project.id) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/projects', project.id]" class="fw-semibold text-decoration-none">
+                    {{ project.projectName }}
+                  </a>
+                  @if (project.description) {
+                    <div class="small text-secondary text-truncate" style="max-width: 320px;">
+                      {{ project.description }}
+                    </div>
+                  }
+                </td>
+                <td class="small">{{ project.managerName }}</td>
+                <td class="small text-secondary text-nowrap">
+                  {{ project.startDate }} → {{ project.endDate }}
+                </td>
+                <td>
+                  <app-status-badge [label]="statusLabel(project.status)" [tone]="statusTone(project.status)" />
+                </td>
+                <td class="small text-secondary">
+                  {{ project.createdAt | date: 'mediumDate' : 'UTC' }}
+                </td>
+                <td class="text-end text-nowrap">
+                  <div class="btn-group btn-group-sm">
+                    <a [routerLink]="['/projects', project.id]" class="btn btn-outline-secondary">View</a>
+                    <a [routerLink]="['/projects', project.id, 'board']" class="btn btn-outline-secondary">Board</a>
+                    @if (canManage(project)) {
+                      <a [routerLink]="['/projects', project.id, 'edit']" class="btn btn-outline-primary">Edit</a>
+                      <button type="button" class="btn btn-outline-danger" (click)="requestDelete(project)">Delete</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination
+        [page]="page()"
+        [pageSize]="pageSize"
+        [totalCount]="totalCount()"
+        (pageChanged)="onPageChange($event)" />
+    }
+  </section>
+</div>
+
+<app-confirm-dialog
+  [isOpen]="projectToDelete() !== null"
+  title="Delete Project"
+  [message]="'Delete project &quot;' + (projectToDelete()?.projectName ?? '') + '&quot; and all of its membership records? This action cannot be undone.'"
+  confirmLabel="Delete Project"
+  tone="danger"
+  [busy]="deleting()"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()" />

@@ -1,0 +1,202 @@
+<div class="d-flex flex-column gap-4 tf-page">
+  @if (loading()) {
+    <section class="tf-card p-5 text-center text-secondary">
+      <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+      Loading task details...
+    </section>
+  } @else if (errorMessage() && !task()) {
+    <section class="tf-card p-4">
+      <div class="alert alert-danger small mb-3" role="alert">{{ errorMessage() }}</div>
+      <a routerLink="/tasks" class="btn btn-outline-secondary btn-sm">Back to Tasks</a>
+    </section>
+  } @else if (task(); as detail) {
+    <section [appSpotlightTilt]="'spot-only'" class="tf-hero-card p-3 p-md-4">
+      <div class="d-flex flex-column flex-md-row align-items-md-start justify-content-between gap-3">
+        <div>
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <a routerLink="/tasks" class="text-decoration-none small text-secondary d-inline-flex align-items-center gap-1">
+              <app-tf-icon name="arrow-left" [size]="14" />
+              <span>Tasks</span>
+            </a>
+            <span class="text-muted">/</span>
+            <a [routerLink]="['/projects', detail.projectId, 'board']" class="text-decoration-none small text-secondary d-inline-flex align-items-center gap-1">
+              <app-tf-icon name="columns-3" [size]="14" />
+              <span>Board</span>
+            </a>
+            <span class="text-muted">/</span>
+            <app-status-badge [label]="detail.priority" [tone]="priorityTone(detail.priority)" />
+            <app-status-badge [label]="formatStatus(detail.status)" [tone]="statusTone(detail.status)" />
+            @if (detail.isOverdue) {
+              <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Overdue</span>
+            }
+          </div>
+          <h2 class="h4 fw-bold mb-1">{{ detail.title }}</h2>
+          <p class="text-secondary mb-0">{{ detail.description || 'No description provided.' }}</p>
+        </div>
+
+        @if (detail.canManage) {
+          <div class="d-flex gap-2 flex-shrink-0">
+            <a [routerLink]="['/tasks', detail.id, 'edit']" class="btn btn-outline-primary btn-sm px-3 d-inline-flex align-items-center gap-1">
+              <app-tf-icon name="pencil" [size]="14" />
+              <span>Edit</span>
+            </a>
+            <button type="button" class="btn btn-outline-danger btn-sm px-3 d-inline-flex align-items-center gap-1" (click)="confirmDeleteTask.set(true)">
+              <app-tf-icon name="trash-2" [size]="14" />
+              <span>Delete</span>
+            </button>
+          </div>
+        }
+      </div>
+
+      <div class="row g-3 mt-3 pt-3 border-top">
+        <div class="col-6 col-md-4">
+          <div class="small text-secondary">Project</div>
+          <div class="fw-semibold small">
+            <a [routerLink]="['/projects', detail.projectId]" class="text-decoration-none">
+              {{ detail.projectName }}
+            </a>
+          </div>
+        </div>
+        <div class="col-6 col-md-4">
+          <div class="small text-secondary">Assignee</div>
+          <div class="fw-semibold small">{{ detail.assigneeName || 'Unassigned' }}</div>
+        </div>
+        <div class="col-6 col-md-4">
+          <div class="small text-secondary">Created By</div>
+          <div class="fw-semibold small">{{ detail.createdByName }}</div>
+        </div>
+        <div class="col-6 col-md-4">
+          <div class="small text-secondary">Due Date</div>
+          <div class="fw-semibold small" [class.text-danger]="detail.isOverdue">
+            {{ detail.dueDate || 'No due date' }}
+          </div>
+        </div>
+        <div class="col-6 col-md-4">
+          <div class="small text-secondary">Created (UTC)</div>
+          <div class="fw-semibold small">{{ detail.createdAt | date: 'medium' : 'UTC' }}</div>
+        </div>
+        <div class="col-6 col-md-4">
+          <div class="small text-secondary">Last Updated (UTC)</div>
+          <div class="fw-semibold small">{{ detail.updatedAt | date: 'medium' : 'UTC' }}</div>
+        </div>
+      </div>
+    </section>
+
+    @if (successMessage()) {
+      <div class="alert alert-success alert-dismissible fade show small mb-0" role="status">
+        {{ successMessage() }}
+        <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set(null)"></button>
+      </div>
+    }
+
+    @if (errorMessage()) {
+      <div class="alert alert-danger small mb-0" role="alert">{{ errorMessage() }}</div>
+    }
+
+    @if (detail.canChangeStatus) {
+      <section [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4">
+        <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+          <div>
+            <h3 class="h6 fw-semibold mb-0">Update Status</h3>
+            <p class="small text-secondary mb-0">Move this task to any workflow status.</p>
+          </div>
+          <form class="d-flex gap-2" (ngSubmit)="onUpdateStatus()">
+            <select
+              name="status"
+              class="form-select form-select-sm"
+              style="min-width: 170px;"
+              [(ngModel)]="selectedStatus"
+              [disabled]="busy()">
+              @for (opt of statusOptions; track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+            <button
+              type="submit"
+              class="btn btn-primary btn-sm px-3 text-nowrap"
+              [disabled]="busy() || selectedStatus === detail.status">
+              @if (busy()) {
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+              }
+              Update Status
+            </button>
+          </form>
+        </div>
+      </section>
+    }
+
+    <section [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <app-tf-icon name="message-square" [size]="17" class="text-primary" />
+        <h3 class="h6 fw-semibold mb-0">Comments ({{ comments().length }})</h3>
+      </div>
+
+      @if (commentError()) {
+        <div class="alert alert-danger small py-2 mb-3" role="alert">{{ commentError() }}</div>
+      }
+
+      @if (loadingComments()) {
+        <div class="text-center py-4 text-secondary small">
+          <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+          Loading comments...
+        </div>
+      } @else if (comments().length === 0) {
+        <p class="text-secondary small mb-3">No comments yet. Add the first update below.</p>
+      } @else {
+        <div class="d-flex flex-column gap-3 mb-4">
+          @for (comment of comments(); track comment.id) {
+            <div class="p-3 rounded-3 border" style="background: var(--tf-bg-secondary); border-color: var(--tf-border) !important;">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+                <span class="fw-semibold small text-body">{{ comment.authorName }}</span>
+                <span class="small text-secondary">{{ comment.createdAt | date: 'medium' : 'UTC' }} UTC</span>
+              </div>
+              <p class="small text-secondary mb-0 tf-comment-body">{{ comment.message }}</p>
+            </div>
+          }
+        </div>
+      }
+
+      <form [formGroup]="commentForm" (ngSubmit)="onAddComment()" novalidate>
+        <div class="mb-2">
+          <label for="commentMessage" class="form-label small fw-medium">Add a comment</label>
+          <textarea
+            id="commentMessage"
+            rows="3"
+            class="form-control"
+            formControlName="message"
+            placeholder="Share progress, questions, or review notes..."
+            [class.is-invalid]="commentForm.controls.message.touched && commentForm.controls.message.invalid"></textarea>
+          @if (commentForm.controls.message.touched && (commentForm.controls.message.hasError('required') || commentForm.controls.message.hasError('whitespace'))) {
+            <div class="invalid-feedback">Comment message cannot be empty.</div>
+          } @else if (commentForm.controls.message.touched && commentForm.controls.message.hasError('maxlength')) {
+            <div class="invalid-feedback">Comment cannot exceed 2000 characters.</div>
+          }
+        </div>
+        <div class="d-flex justify-content-end">
+          <button
+            type="submit"
+            class="btn btn-primary btn-sm px-3 d-inline-flex align-items-center gap-1"
+            [disabled]="postingComment()">
+            @if (postingComment()) {
+              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+              Posting...
+            } @else {
+              <app-tf-icon name="send" [size]="14" />
+              <span>Post Comment</span>
+            }
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <app-confirm-dialog
+      [isOpen]="confirmDeleteTask()"
+      title="Delete Task"
+      [message]="'Delete task &quot;' + detail.title + '&quot;? This action cannot be undone.'"
+      confirmLabel="Delete Task"
+      tone="danger"
+      [busy]="busy()"
+      (confirmed)="confirmDelete()"
+      (cancelled)="confirmDeleteTask.set(false)" />
+  }
+</div>
