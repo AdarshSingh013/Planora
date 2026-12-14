@@ -24,6 +24,6 @@ RUN mkdir -p /app/logs \
 USER $APP_UID
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
-    CMD ["/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q '200'"]
+    CMD ["/bin/bash", "-c", "PORT_TO_CHECK=${PORT:-8080}; exec 3<>/dev/tcp/127.0.0.1/${PORT_TO_CHECK} && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q '200'"]
 
 ENTRYPOINT ["dotnet", "TaskFlow.Api.dll"]

@@ -29,6 +29,13 @@ try
     var builder = WebApplication.CreateBuilder(args);
     builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
+    // Render injects PORT dynamically for Docker web services; locally defaults to ASPNETCORE_URLS (8080).
+    var renderPort = Environment.GetEnvironmentVariable("PORT");
+    if (int.TryParse(renderPort, out var parsedPort) && parsedPort > 0)
+    {
+        builder.WebHost.UseUrls($"http://+:{parsedPort}");
+    }
+
     builder.Host.UseSerilog((context, services, configuration) => configuration
         .ReadFrom.Configuration(context.Configuration)
         .ReadFrom.Services(services)
