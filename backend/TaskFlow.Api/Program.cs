@@ -74,13 +74,16 @@ try
     });
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-    var connectionString =
+    var rawConnectionString =
         builder.Configuration.GetConnectionString("DefaultConnection")
         ?? builder.Configuration["DB_CONNECTION_STRING"]
+        ?? builder.Configuration["DATABASE_URL"]
         ?? string.Empty;
 
+    var connectionString = PostgresConnectionStringHelper.Normalize(rawConnectionString);
+
     builder.Services.AddDbContext<TaskFlowDbContext>(options =>
-        options.UseSqlServer(connectionString));
+        options.UseNpgsql(connectionString));
 
     builder.Services.AddHealthChecks()
         .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);

@@ -6,7 +6,7 @@ using TaskFlow.Api.Entities;
 namespace TaskFlow.Api.Data;
 
 /// <summary>
-/// Applies startup SQL Server migrations and seeds the initial Admin account from environment configuration.
+/// Applies startup PostgreSQL migrations and seeds the initial Admin account from environment configuration.
 /// </summary>
 public static class DatabaseSeeder
 {
@@ -20,7 +20,7 @@ public static class DatabaseSeeder
         var dbContext = services.GetRequiredService<TaskFlowDbContext>();
         var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("DatabaseSeeder");
 
-        if (dbContext.Database.IsSqlServer())
+        if (dbContext.Database.IsNpgsql())
         {
             if (string.IsNullOrWhiteSpace(dbContext.Database.GetConnectionString()))
             {

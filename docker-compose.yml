@@ -1,24 +1,24 @@
 services:
   db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: taskflow-sqlserver
+    image: postgres:16-alpine
+    container_name: taskflow-postgres
     restart: unless-stopped
     environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "${SA_PASSWORD:?SA_PASSWORD environment variable is required}"
-      MSSQL_PID: "Developer"
+      POSTGRES_DB: "${POSTGRES_DB:-TaskFlowDb}"
+      POSTGRES_USER: "${POSTGRES_USER:-taskflow}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD:-TaskFlow!LocalPg123}"
     ports:
-      - "${DB_PORT:-1433}:1433"
+      - "${DB_PORT:-5432}:5432"
     volumes:
-      - taskflow_sql_data:/var/opt/mssql
+      - taskflow_pg_data:/var/lib/postgresql/data
     networks:
       - taskflow_net
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-taskflow} -d $${POSTGRES_DB:-TaskFlowDb}"]
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 20s
+      start_period: 10s
 
   api:
     build:
@@ -31,7 +31,7 @@ services:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: "${ASPNETCORE_ENVIRONMENT:-Production}"
-      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=TaskFlowDb;User Id=sa;Password=${SA_PASSWORD:?SA_PASSWORD environment variable is required};TrustServerCertificate=True;"
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=${POSTGRES_DB:-TaskFlowDb};Username=${POSTGRES_USER:-taskflow};Password=${DB_PASSWORD:-TaskFlow!LocalPg123};"
       Cors__AllowedOrigins__0: "${Cors__AllowedOrigins__0:-http://localhost:8080}"
       Jwt__Key: "${Jwt__Key:?Jwt__Key environment variable is required (at least 32 characters)}"
       Jwt__Issuer: "${Jwt__Issuer:-TaskFlow.Api}"
@@ -47,11 +47,11 @@ services:
     networks:
       - taskflow_net
     healthcheck:
-      test: ["CMD", "/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q '200'"]
+      test: ["CMD", "/bin/bash", "-c", "PORT_TO_CHECK=$${PORT:-8080}; exec 3<>/dev/tcp/127.0.0.1/$${PORT_TO_CHECK} && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q '200'"]
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 25s
+      start_period: 20s
 
   web:
     build:
@@ -76,7 +76,7 @@ services:
       start_period: 10s
 
 volumes:
-  taskflow_sql_data:
+  taskflow_pg_data:
 
 networks:
   taskflow_net:

@@ -14,7 +14,7 @@ public sealed class DatabaseHealthCheck(TaskFlowDbContext dbContext) : IHealthCh
         HealthCheckContext context,
         CancellationToken cancellationToken = default)
     {
-        if (dbContext.Database.IsSqlServer() &&
+        if (dbContext.Database.IsNpgsql() &&
             string.IsNullOrWhiteSpace(dbContext.Database.GetConnectionString()))
         {
             return HealthCheckResult.Unhealthy("Database connection string is not configured.");

@@ -12,7 +12,7 @@ public sealed class ProjectConfiguration : IEntityTypeConfiguration<Project>
     public void Configure(EntityTypeBuilder<Project> builder)
     {
         builder.ToTable("Projects", t =>
-            t.HasCheckConstraint("CK_Projects_EndDate_After_StartDate", "EndDate >= StartDate"));
+            t.HasCheckConstraint("CK_Projects_EndDate_After_StartDate", "\"EndDate\" >= \"StartDate\""));
 
         builder.HasKey(p => p.Id);
 

@@ -49,6 +49,6 @@ public sealed class NotificationConfiguration : IEntityTypeConfiguration<Notific
 
         builder.HasIndex(n => new { n.UserId, n.TaskId, n.ReminderForDate })
             .IsUnique()
-            .HasFilter("[ReminderForDate] IS NOT NULL");
+            .HasFilter("\"ReminderForDate\" IS NOT NULL");
     }
 }
