@@ -5,7 +5,6 @@ import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective, provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { catchError, forkJoin, of } from 'rxjs';
-import { UserRole } from '../../core/models/auth.models';
 import {
   DashboardSummary,
   ProjectProgressItem,
@@ -13,8 +12,8 @@ import {
   TaskStatistics
 } from '../../core/models/dashboard.models';
 import { AuthService } from '../../core/services/auth.service';
-import { CommandCenterService } from '../../core/services/command-center.service';
 import { DashboardService } from '../../core/services/dashboard.service';
+import { ThemeService } from '../../core/services/theme.service';
 import { BadgeTone, StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { LucideIconName, TfIconComponent } from '../../shared/components/tf-icon/tf-icon.component';
 import { SpotlightTiltDirective } from '../../shared/directives/spotlight-tilt.directive';
@@ -24,18 +23,7 @@ interface SummaryCardVm {
   title: string;
   subtitle: string;
   icon: LucideIconName;
-  iconTone: 'primary' | 'info' | 'success' | 'warning' | 'danger' | 'secondary';
-}
-
-interface WorkspaceModuleCard {
-  id: string;
-  name: string;
-  description: string;
-  route: string;
-  icon: LucideIconName;
-  accent: 'primary' | 'cyan' | 'success' | 'warning' | 'secondary';
-  roles?: readonly UserRole[];
-  metricLabel: string;
+  dotTone?: 'success' | 'danger' | 'warning';
 }
 
 @Component({
@@ -56,10 +44,11 @@ interface WorkspaceModuleCard {
 export class DashboardComponent implements OnInit {
   private readonly dashboardService = inject(DashboardService);
   private readonly authService = inject(AuthService);
-  private readonly commandCenter = inject(CommandCenterService);
+  private readonly themeService = inject(ThemeService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly currentUser = this.authService.currentUser;
+  protected readonly isDark = this.themeService.isDark;
 
   protected readonly loadingSummary = signal(true);
   protected readonly loadingProgress = signal(true);
@@ -94,200 +83,146 @@ export class DashboardComponent implements OnInit {
     return !!stats && stats.byPriority.some((bucket) => bucket.count > 0);
   });
 
-  protected readonly workspaceModules = computed<WorkspaceModuleCard[]>(() => {
-    const user = this.currentUser();
-    const role = user?.role;
-    const sum = this.summary();
-
-    const modules: WorkspaceModuleCard[] = [
-      {
-        id: 'projects',
-        name: 'Projects',
-        description: 'Manage project timelines, ownership, and team memberships.',
-        route: '/projects',
-        icon: 'folder-kanban',
-        accent: 'primary',
-        metricLabel: sum ? `${sum.activeProjects} active · ${sum.totalProjects} total` : 'Accessible workspaces'
-      },
-      {
-        id: 'tasks',
-        name: 'Tasks',
-        description: 'Search, filter, assign, and update project deliverables.',
-        route: '/tasks',
-        icon: 'check-square',
-        accent: 'cyan',
-        metricLabel: sum ? `${sum.pendingTasks} pending · ${sum.overdueTasks} overdue` : 'Actionable work'
-      },
-      {
-        id: 'board',
-        name: 'Kanban Board',
-        description: 'Move workflow cards across To Do, In Progress, Review, and Done.',
-        route: '/board',
-        icon: 'columns-3',
-        accent: 'success',
-        metricLabel: sum ? `${sum.completedTasks} / ${sum.totalTasks} completed` : '4 workflow columns'
-      },
-      {
-        id: 'users',
-        name: 'Team & Users',
-        description: 'Administer workspace roles and account activation status.',
-        route: '/users',
-        icon: 'users',
-        accent: 'warning',
-        roles: ['Admin'],
-        metricLabel: 'Admin directory'
-      },
-      {
-        id: 'profile',
-        name: 'Profile & Security',
-        description: 'Update display details and rotate your account password.',
-        route: '/profile',
-        icon: 'user',
-        accent: 'secondary',
-        metricLabel: this.formatRoleLabel(role)
-      }
-    ];
-
-    return modules.filter(
-      (mod) => !mod.roles || (role !== undefined && mod.roles.includes(role))
-    );
-  });
-
   protected readonly summaryCards: readonly SummaryCardVm[] = [
     {
       key: 'totalProjects',
       title: 'Total Projects',
       subtitle: 'Accessible workspaces',
-      icon: 'folder-kanban',
-      iconTone: 'primary'
+      icon: 'folder-kanban'
     },
     {
       key: 'activeProjects',
       title: 'Active Projects',
       subtitle: 'Currently in progress',
-      icon: 'zap',
-      iconTone: 'info'
+      icon: 'zap'
     },
     {
       key: 'totalTasks',
       title: 'Total Tasks',
       subtitle: 'Across visible projects',
-      icon: 'list-todo',
-      iconTone: 'secondary'
+      icon: 'list-todo'
     },
     {
       key: 'completedTasks',
       title: 'Completed Tasks',
       subtitle: 'Finished work items',
       icon: 'check-circle-2',
-      iconTone: 'success'
+      dotTone: 'success'
     },
     {
       key: 'pendingTasks',
       title: 'Pending Tasks',
       subtitle: 'Remaining to complete',
       icon: 'hourglass',
-      iconTone: 'warning'
+      dotTone: 'warning'
     },
     {
       key: 'overdueTasks',
       title: 'Overdue Tasks',
       subtitle: 'Past UTC due date',
       icon: 'alert-circle',
-      iconTone: 'danger'
+      dotTone: 'danger'
     }
   ];
 
   protected readonly statusChartData = computed<ChartData<'doughnut'>>(() => {
     const buckets = this.taskStatistics()?.byStatus ?? [];
+    const dark = this.isDark();
     return {
       labels: buckets.map((b) => b.label),
       datasets: [
         {
           data: buckets.map((b) => b.count),
-          backgroundColor: ['#94a3b8', '#4f46e5', '#f59e0b', '#10b981'],
-          hoverOffset: 6,
+          backgroundColor: dark
+            ? ['#52525b', '#fafafa', '#a1a1aa', '#10b981']
+            : ['#d4d4d8', '#09090b', '#71717a', '#10b981'],
+          hoverOffset: 5,
           borderWidth: 3,
-          borderColor: '#ffffff'
+          borderColor: dark ? '#111114' : '#ffffff'
         }
       ]
     };
   });
 
-  protected readonly statusChartOptions: ChartConfiguration<'doughnut'>['options'] = {
-    responsive: true,
-    maintainAspectRatio: false,
-    cutout: '68%',
-    plugins: {
-      legend: {
-        position: 'bottom',
-        labels: {
-          color: '#475569',
-          usePointStyle: true,
-          padding: 16
+  protected readonly statusChartOptions = computed<ChartConfiguration<'doughnut'>['options']>(() => {
+    const dark = this.isDark();
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '70%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            color: dark ? '#a1a1aa' : '#52525b',
+            usePointStyle: true,
+            padding: 16
+          }
         }
       }
-    }
-  };
+    };
+  });
 
   protected readonly priorityChartData = computed<ChartData<'bar'>>(() => {
     const buckets = this.taskStatistics()?.byPriority ?? [];
+    const dark = this.isDark();
     return {
       labels: buckets.map((b) => b.label),
       datasets: [
         {
           label: 'Tasks',
           data: buckets.map((b) => b.count),
-          backgroundColor: ['#06b6d4', '#4f46e5', '#f59e0b', '#ef4444'],
-          borderRadius: 10,
-          maxBarThickness: 42
+          backgroundColor: dark
+            ? ['#52525b', '#a1a1aa', '#e4e4e7', '#ef4444']
+            : ['#d4d4d8', '#71717a', '#18181b', '#ef4444'],
+          borderRadius: 8,
+          maxBarThickness: 38
         }
       ]
     };
   });
 
-  protected readonly priorityChartOptions: ChartConfiguration<'bar'>['options'] = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        display: false
-      }
-    },
-    scales: {
-      y: {
-        beginAtZero: true,
-        ticks: {
-          color: '#64748b',
-          precision: 0
-        },
-        grid: {
-          color: '#e2e8f0'
-        },
-        border: {
+  protected readonly priorityChartOptions = computed<ChartConfiguration<'bar'>['options']>(() => {
+    const dark = this.isDark();
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
           display: false
         }
       },
-      x: {
-        ticks: {
-          color: '#64748b'
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            color: dark ? '#a1a1aa' : '#71717a',
+            precision: 0
+          },
+          grid: {
+            color: dark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(9, 9, 11, 0.06)'
+          },
+          border: {
+            display: false
+          }
         },
-        grid: {
-          display: false
-        },
-        border: {
-          display: false
+        x: {
+          ticks: {
+            color: dark ? '#a1a1aa' : '#71717a'
+          },
+          grid: {
+            display: false
+          },
+          border: {
+            display: false
+          }
         }
       }
-    }
-  };
+    };
+  });
 
   ngOnInit(): void {
     this.loadDashboard();
-  }
-
-  protected openCommandBar(): void {
-    this.commandCenter.open();
   }
 
   protected loadDashboard(): void {

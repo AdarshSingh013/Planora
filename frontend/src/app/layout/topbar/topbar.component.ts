@@ -11,27 +11,20 @@ import {
   signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { UserRole } from '../../core/models/auth.models';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { NotificationItem } from '../../core/models/notification.models';
 import { AuthService } from '../../core/services/auth.service';
 import { CommandCenterService } from '../../core/services/command-center.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ThemeService } from '../../core/services/theme.service';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { LucideIconName, TfIconComponent } from '../../shared/components/tf-icon/tf-icon.component';
-
-interface TopNavItem {
-  label: string;
-  route: string;
-  icon: LucideIconName;
-  roles?: readonly UserRole[];
-  exact?: boolean;
-}
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [DatePipe, RouterLink, RouterLinkActive, StatusBadgeComponent, TfIconComponent],
+  imports: [DatePipe, StatusBadgeComponent, TfIconComponent],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.scss'
 })
@@ -39,32 +32,31 @@ export class TopbarComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly notificationService = inject(NotificationService);
   private readonly commandCenter = inject(CommandCenterService);
+  protected readonly themeService = inject(ThemeService);
   private readonly router = inject(Router);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly currentUser = this.authService.currentUser;
+  protected readonly isDark = this.themeService.isDark;
 
   protected readonly notifications = this.notificationService.notifications;
   protected readonly unreadCount = this.notificationService.unreadCount;
   protected readonly notificationsLoading = this.notificationService.loading;
   protected readonly notificationsError = this.notificationService.error;
   protected readonly panelOpen = signal(false);
-  protected readonly mobileNavOpen = signal(false);
+  protected readonly currentUrl = signal(this.router.url);
 
-  private readonly allNavItems: readonly TopNavItem[] = [
-    { label: 'Dashboard', route: '/dashboard', icon: 'layout-dashboard', exact: true },
-    { label: 'Projects', route: '/projects', icon: 'folder-kanban' },
-    { label: 'Tasks', route: '/tasks', icon: 'check-square' },
-    { label: 'Board', route: '/board', icon: 'columns-3' },
-    { label: 'Users', route: '/users', icon: 'users', roles: ['Admin'] }
-  ];
-
-  protected readonly navItems = computed(() => {
-    const role = this.currentUser()?.role;
-    return this.allNavItems.filter(
-      (item) => !item.roles || (role !== undefined && item.roles.includes(role))
-    );
+  protected readonly pageTitle = computed(() => {
+    const url = this.currentUrl().split('?')[0];
+    if (url.startsWith('/projects/new')) return 'Create Project';
+    if (url.includes('/board') || url.startsWith('/board')) return 'Kanban Board';
+    if (url.startsWith('/projects')) return 'Projects';
+    if (url.startsWith('/tasks/new')) return 'Create Task';
+    if (url.startsWith('/tasks')) return 'Tasks';
+    if (url.startsWith('/users')) return 'User Administration';
+    if (url.startsWith('/profile')) return 'Profile & Security';
+    return 'Dashboard';
   });
 
   protected readonly unreadBadgeText = computed(() => {
@@ -72,22 +64,19 @@ export class TopbarComponent implements OnInit, OnDestroy {
     return count > 99 ? '99+' : String(count);
   });
 
-  protected readonly roleLabel = computed(() => {
-    const role = this.currentUser()?.role;
-    switch (role) {
-      case 'ProjectManager':
-        return 'Project Manager';
-      case 'TeamMember':
-        return 'Team Member';
-      default:
-        return role ?? 'Member';
-    }
-  });
-
   ngOnInit(): void {
     if (this.authService.isAuthenticated()) {
       this.notificationService.startPolling();
     }
+
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((event) => {
+        this.currentUrl.set(event.urlAfterRedirects);
+      });
   }
 
   ngOnDestroy(): void {
@@ -100,9 +89,6 @@ export class TopbarComponent implements OnInit, OnDestroy {
     if (this.panelOpen()) {
       this.panelOpen.set(false);
     }
-    if (this.mobileNavOpen()) {
-      this.mobileNavOpen.set(false);
-    }
   }
 
   @HostListener('document:click', ['$event'])
@@ -110,27 +96,20 @@ export class TopbarComponent implements OnInit, OnDestroy {
     const target = event.target as Node | null;
     if (target && !this.elementRef.nativeElement.contains(target)) {
       this.panelOpen.set(false);
-      this.mobileNavOpen.set(false);
     }
   }
 
   protected openCommandBar(): void {
-    this.mobileNavOpen.set(false);
     this.panelOpen.set(false);
     this.commandCenter.open();
   }
 
-  protected toggleMobileNav(): void {
+  protected toggleMobileSidebar(): void {
     this.panelOpen.set(false);
-    this.mobileNavOpen.update((v) => !v);
-  }
-
-  protected closeMobileNav(): void {
-    this.mobileNavOpen.set(false);
+    this.themeService.toggleMobileSidebar();
   }
 
   protected toggleNotificationsPanel(): void {
-    this.mobileNavOpen.set(false);
     const nextOpen = !this.panelOpen();
     this.panelOpen.set(nextOpen);
 

@@ -148,7 +148,7 @@ import { TfIconComponent } from '../../shared/components/tf-icon/tf-icon.compone
     .tf-palette-card {
       width: 100%;
       max-width: 620px;
-      background-color: rgba(255, 255, 255, 0.98);
+      background-color: var(--tf-bg-surface);
       border: 1px solid var(--tf-border);
       border-radius: 16px;
       overflow: hidden;
@@ -200,12 +200,12 @@ import { TfIconComponent } from '../../shared/components/tf-icon/tf-icon.compone
     .tf-cat-badge {
       font-size: 0.68rem;
       color: var(--tf-text-secondary) !important;
-      background-color: #f1f5f9 !important;
+      background-color: var(--tf-bg-elevated) !important;
       flex-shrink: 0;
     }
 
     .tf-palette-footer {
-      background-color: #f8fafc;
+      background-color: var(--tf-bg-secondary);
       font-size: 0.72rem;
     }
   `

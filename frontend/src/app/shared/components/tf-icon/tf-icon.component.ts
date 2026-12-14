@@ -39,7 +39,14 @@ export type LucideIconName =
   | 'pie-chart'
   | 'bar-chart-3'
   | 'folder-x'
-  | 'user-plus';
+  | 'user-plus'
+  | 'panel-left-close'
+  | 'panel-left-open'
+  | 'sun'
+  | 'moon'
+  | 'shield-check'
+  | 'chevron-right'
+  | 'sparkles';
 
 interface IconDefinition {
   paths: readonly string[];
@@ -254,6 +261,48 @@ const ICONS: Record<LucideIconName, IconDefinition> = {
   'user-plus': {
     paths: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M19 8v6', 'M22 11h-6'],
     circles: [{ cx: 9, cy: 7, r: 4 }]
+  },
+  'panel-left-close': {
+    paths: ['M9 3v18', 'm16 15-3-3 3-3'],
+    rects: [{ x: 3, y: 3, width: 18, height: 18, rx: 2 }]
+  },
+  'panel-left-open': {
+    paths: ['M9 3v18', 'm14 9 3 3-3 3'],
+    rects: [{ x: 3, y: 3, width: 18, height: 18, rx: 2 }]
+  },
+  sun: {
+    paths: [
+      'M12 2v2',
+      'M12 20v2',
+      'm4.93 4.93 1.41 1.41',
+      'm17.66 17.66 1.41 1.41',
+      'M2 12h2',
+      'M20 12h2',
+      'm6.34 17.66-1.41 1.41',
+      'm19.07 4.93-1.41 1.41'
+    ],
+    circles: [{ cx: 12, cy: 12, r: 4 }]
+  },
+  moon: {
+    paths: ['M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z']
+  },
+  'shield-check': {
+    paths: [
+      'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z',
+      'm9 12 2 2 4-4'
+    ]
+  },
+  'chevron-right': {
+    paths: ['m9 18 6-6-6-6']
+  },
+  sparkles: {
+    paths: [
+      'm12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z',
+      'M5 3v4',
+      'M19 17v4',
+      'M3 5h4',
+      'M17 19h4'
+    ]
   }
 };
 

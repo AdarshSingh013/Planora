@@ -1,339 +1,304 @@
-<div class="d-flex flex-column gap-4 tf-page">
-  <!-- Clean Open Header (No Heavy Box) -->
-  <section class="pt-1 pb-1">
-    <div class="d-flex flex-column flex-lg-row align-items-lg-end justify-content-between gap-3">
+<div class="tf-dashboard-layout tf-page">
+  <!-- Center Main Analytics Canvas -->
+  <div class="tf-dashboard-main d-flex flex-column gap-4 min-w-0">
+    <!-- Editorial Monochrome Header -->
+    <section class="d-flex flex-wrap align-items-end justify-content-between gap-3 pb-1">
       <div class="min-w-0">
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-          <span class="tf-shiny-pill d-inline-flex align-items-center gap-1 px-2 py-1 rounded-pill small fw-semibold">
-            <app-tf-icon name="zap" [size]="13" />
-            <span>{{ formatRoleLabel(currentUser()?.role) }} Command Center</span>
-          </span>
-          <span class="text-secondary small">Real-time SQL metrics</span>
-        </div>
-        <h2 class="h2 fw-bold mb-1 tf-gradient-text">
-          Welcome{{ currentUser()?.fullName ? ', ' + currentUser()?.fullName : ' to TaskFlow' }}
+        <div class="tf-eyebrow mb-1">{{ formatRoleLabel(currentUser()?.role) }} · Live Workspace</div>
+        <h2 class="h3 fw-bold mb-0">
+          <span class="tf-gradient-text">Welcome, </span>
+          <span class="tf-muted-accent">{{ currentUser()?.fullName || 'to Planora' }}</span>
         </h2>
-        <p class="text-secondary mb-0 small">
-          A calm, focused overview of active delivery, task balance, and project health.
-        </p>
       </div>
 
-      <div class="d-flex flex-wrap gap-2 flex-shrink-0">
-        <button
-          type="button"
-          class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 px-3 bg-white"
-          (click)="openCommandBar()">
-          <app-tf-icon name="command" [size]="15" />
-          <span>Quick Jump</span>
-          <span class="tf-kbd">Ctrl K</span>
-        </button>
-        <button
-          type="button"
-          class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2 px-3"
-          [disabled]="isRefreshing()"
-          (click)="loadDashboard()">
-          <app-tf-icon name="refresh-cw" [size]="15" [class.tf-spin]="isRefreshing()" />
-          <span>{{ isRefreshing() ? 'Syncing...' : 'Refresh Data' }}</span>
-        </button>
-      </div>
-    </div>
-  </section>
+      <button
+        type="button"
+        class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2 px-3 flex-shrink-0"
+        [disabled]="isRefreshing()"
+        (click)="loadDashboard()">
+        <app-tf-icon name="refresh-cw" [size]="14" [class.tf-spin]="isRefreshing()" />
+        <span>{{ isRefreshing() ? 'Syncing...' : 'Refresh Data' }}</span>
+      </button>
+    </section>
 
-  <!-- Decluttered Compact Quick Launch Strip -->
-  <section aria-label="Workspace Modules" class="tf-shortcut-strip d-flex flex-wrap gap-2">
-    @for (mod of workspaceModules(); track mod.id) {
-      <a
-        [routerLink]="mod.route"
-        [appSpotlightTilt]="'spot-only'"
-        class="tf-shortcut-pill d-inline-flex align-items-center gap-2 text-decoration-none px-3 py-2">
-        <span
-          class="tf-shortcut-dot d-inline-flex align-items-center justify-content-center"
-          [class.tf-kpi-primary]="mod.accent === 'primary'"
-          [class.tf-kpi-info]="mod.accent === 'cyan'"
-          [class.tf-kpi-success]="mod.accent === 'success'"
-          [class.tf-kpi-warning]="mod.accent === 'warning'"
-          [class.tf-kpi-secondary]="mod.accent === 'secondary'">
-          <app-tf-icon [name]="mod.icon" [size]="15" />
-        </span>
-        <span class="fw-semibold small text-dark">{{ mod.name }}</span>
-        <span class="tf-shortcut-meta d-none d-sm-inline">{{ mod.metricLabel }}</span>
-        <app-tf-icon name="arrow-right" [size]="13" class="text-secondary tf-module-arrow" />
-      </a>
-    }
-  </section>
-
-  <!-- Section 1: Summary Metrics (3D Tilt + Spotlight Hover Boxes) -->
-  <section aria-label="Dashboard Summary">
-    @if (summaryError()) {
-      <div class="alert alert-danger d-flex align-items-center justify-content-between gap-2 mb-3" role="alert">
-        <div class="small d-flex align-items-center gap-2">
-          <app-tf-icon name="alert-triangle" [size]="16" />
-          <span>Failed to load summary metrics: {{ summaryError() }}</span>
-        </div>
-        <button type="button" class="btn btn-sm btn-outline-danger" (click)="loadDashboard()">Retry</button>
-      </div>
-    }
-
-    <div class="row g-3">
-      @for (card of summaryCards; track card.key; let idx = $index) {
-        <div class="col-12 col-sm-6 col-md-4 col-xl-2 tf-stagger-item" [style.animation-delay.ms]="idx * 45">
-          <div
-            [appSpotlightTilt]="true"
-            class="tf-card tf-kpi-card p-3 h-100 d-flex flex-column justify-content-between"
-            [attr.data-tone]="card.iconTone">
-            <div class="d-flex align-items-start justify-content-between gap-2">
-              <div class="min-w-0">
-                <span class="text-secondary small fw-medium d-block">{{ card.title }}</span>
-                @if (loadingSummary()) {
-                  <span class="placeholder-glow d-block mt-2">
-                    <span class="placeholder col-6 rounded" style="height: 1.75rem;"></span>
-                  </span>
-                } @else {
-                  <div
-                    class="fs-2 fw-bold mt-1 tf-kpi-value"
-                    [class.text-danger]="card.key === 'overdueTasks' && (summary()?.overdueTasks ?? 0) > 0"
-                    [class.text-dark]="!(card.key === 'overdueTasks' && (summary()?.overdueTasks ?? 0) > 0)">
-                    {{ summary()?.[card.key] ?? 0 }}
-                  </div>
-                }
-              </div>
-              <span
-                class="tf-kpi-icon rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0"
-                [class.tf-kpi-primary]="card.iconTone === 'primary'"
-                [class.tf-kpi-info]="card.iconTone === 'info'"
-                [class.tf-kpi-success]="card.iconTone === 'success'"
-                [class.tf-kpi-warning]="card.iconTone === 'warning'"
-                [class.tf-kpi-danger]="card.iconTone === 'danger'"
-                [class.tf-kpi-secondary]="card.iconTone === 'secondary'">
-                <app-tf-icon [name]="card.icon" [size]="18" />
-              </span>
+    <!-- Charts Row -->
+    <section class="row g-4" aria-label="Task Analytics">
+      <div class="col-12 col-md-6">
+        <div [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4 h-100 d-flex flex-column">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+            <div>
+              <h3 class="h6 fw-semibold mb-0 text-dark">Tasks by Status</h3>
+              <span class="text-secondary small">Distribution across workflow</span>
             </div>
-            <div class="mt-2 small text-secondary">{{ card.subtitle }}</div>
+            <a routerLink="/tasks" class="btn btn-sm btn-outline-secondary px-2 py-1 small">View Tasks</a>
+          </div>
+
+          @if (statsError()) {
+            <div class="alert alert-danger d-flex align-items-start gap-2 mb-0" role="alert">
+              <app-tf-icon name="alert-triangle" [size]="16" />
+              <div class="small">{{ statsError() }}</div>
+            </div>
+          } @else if (loadingStats()) {
+            <div class="tf-chart-placeholder placeholder-glow d-flex flex-column justify-content-center align-items-center gap-2">
+              <span class="placeholder col-5 rounded-circle" style="width: 140px; height: 140px;"></span>
+              <span class="placeholder col-7 rounded"></span>
+            </div>
+          } @else if (!hasStatusTasks()) {
+            <div class="tf-empty-box text-center text-secondary py-5">
+              <app-tf-icon name="pie-chart" [size]="28" class="text-secondary mb-2" />
+              <p class="small mb-0">No tasks in your accessible projects yet.</p>
+            </div>
+          } @else {
+            <div class="tf-chart-box">
+              <canvas
+                baseChart
+                [type]="'doughnut'"
+                [data]="statusChartData()"
+                [options]="statusChartOptions()">
+              </canvas>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6">
+        <div [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4 h-100 d-flex flex-column">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+            <div>
+              <h3 class="h6 fw-semibold mb-0 text-dark">Tasks by Priority</h3>
+              <span class="text-secondary small">Task count by urgency</span>
+            </div>
+            <a routerLink="/tasks" class="btn btn-sm btn-outline-secondary px-2 py-1 small">Filter Tasks</a>
+          </div>
+
+          @if (statsError()) {
+            <div class="alert alert-danger d-flex align-items-start gap-2 mb-0" role="alert">
+              <app-tf-icon name="alert-triangle" [size]="16" />
+              <div class="small">{{ statsError() }}</div>
+            </div>
+          } @else if (loadingStats()) {
+            <div class="tf-chart-placeholder placeholder-glow d-flex flex-column justify-content-end gap-2">
+              <span class="placeholder col-12 rounded" style="height: 180px;"></span>
+              <span class="placeholder col-8 rounded"></span>
+            </div>
+          } @else if (!hasPriorityTasks()) {
+            <div class="tf-empty-box text-center text-secondary py-5">
+              <app-tf-icon name="bar-chart-3" [size]="28" class="text-secondary mb-2" />
+              <p class="small mb-0">Create or join a project with tasks to see priority distribution.</p>
+            </div>
+          } @else {
+            <div class="tf-chart-box">
+              <canvas
+                baseChart
+                [type]="'bar'"
+                [data]="priorityChartData()"
+                [options]="priorityChartOptions()">
+              </canvas>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Project Completion Progress & Recent Activity -->
+    <section class="row g-4">
+      <div class="col-12 col-md-6">
+        <div [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4 h-100">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+            <div>
+              <h3 class="h6 fw-semibold mb-0 text-dark">Project Completion Progress</h3>
+              <span class="text-secondary small">Completed vs total tasks</span>
+            </div>
+            <a routerLink="/projects" class="btn btn-sm btn-outline-secondary px-2 py-1 small">All Projects</a>
+          </div>
+
+          @if (progressError()) {
+            <div class="alert alert-danger d-flex align-items-start gap-2 mb-0" role="alert">
+              <app-tf-icon name="alert-triangle" [size]="16" />
+              <div class="small">{{ progressError() }}</div>
+            </div>
+          } @else if (loadingProgress()) {
+            <div class="d-flex flex-column gap-3 placeholder-glow">
+              @for (row of [1, 2, 3]; track row) {
+                <div>
+                  <span class="placeholder col-6 rounded mb-2"></span>
+                  <span class="placeholder col-12 rounded" style="height: 0.65rem;"></span>
+                </div>
+              }
+            </div>
+          } @else if (projectProgress().length === 0) {
+            <div class="tf-empty-box text-center text-secondary py-4">
+              <app-tf-icon name="folder-x" [size]="28" class="text-secondary mb-2" />
+              <p class="small mb-0">No accessible projects found.</p>
+            </div>
+          } @else {
+            <div class="d-flex flex-column gap-3">
+              @for (project of projectProgress(); track project.projectId) {
+                <div class="tf-progress-row p-2 rounded-3">
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <a
+                      [routerLink]="['/projects', project.projectId]"
+                      class="fw-semibold text-dark text-decoration-none tf-project-link text-truncate">
+                      {{ project.projectName }}
+                    </a>
+                    <div class="d-flex align-items-center gap-2 small flex-shrink-0">
+                      <span class="text-secondary">
+                        {{ project.completedTasks }} / {{ project.totalTasks }} tasks
+                      </span>
+                      <span class="fw-semibold tf-pct-text">
+                        {{ project.completionPercentage }}%
+                      </span>
+                    </div>
+                  </div>
+                  <div
+                    class="progress tf-progress"
+                    role="progressbar"
+                    [attr.aria-label]="project.projectName + ' completion progress'"
+                    [attr.aria-valuenow]="project.completionPercentage"
+                    aria-valuemin="0"
+                    aria-valuemax="100">
+                    <div
+                      class="progress-bar"
+                      [class.tf-bar-complete]="project.completionPercentage === 100"
+                      [style.width.%]="project.completionPercentage">
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="col-12 col-md-6">
+        <div [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4 h-100">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+            <div>
+              <h3 class="h6 fw-semibold mb-0 text-dark">Recent Activity</h3>
+              <span class="text-secondary small">Latest workspace updates</span>
+            </div>
+            <app-status-badge label="Latest 10" tone="secondary" />
+          </div>
+
+          @if (activityError()) {
+            <div class="alert alert-danger d-flex align-items-start gap-2 mb-0" role="alert">
+              <app-tf-icon name="alert-triangle" [size]="16" />
+              <div class="small">{{ activityError() }}</div>
+            </div>
+          } @else if (loadingActivity()) {
+            <div class="d-flex flex-column gap-3 placeholder-glow">
+              @for (row of [1, 2, 3, 4]; track row) {
+                <div>
+                  <span class="placeholder col-8 rounded mb-1"></span>
+                  <span class="placeholder col-5 rounded"></span>
+                </div>
+              }
+            </div>
+          } @else if (recentActivity().length === 0) {
+            <div class="tf-empty-box text-center text-secondary py-4">
+              <app-tf-icon name="clock" [size]="28" class="text-secondary mb-2" />
+              <p class="small mb-0">No recent workspace activity recorded yet.</p>
+            </div>
+          } @else {
+            <ul class="list-group list-group-flush">
+              @for (item of recentActivity(); track item.id) {
+                <li class="list-group-item px-2 py-2 tf-activity-row rounded-3 border-0 border-bottom">
+                  <div class="d-flex flex-column gap-1">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                      <div class="d-flex flex-wrap align-items-center gap-2 min-w-0">
+                        <span class="fw-semibold small text-dark">{{ item.actorName }}</span>
+                        <app-status-badge
+                          [label]="formatActionLabel(item.action)"
+                          [tone]="getActionTone(item.action)" />
+                      </div>
+                      <span class="text-secondary small flex-shrink-0">
+                        {{ item.createdAt | date: 'MMM d, y, HH:mm' : 'UTC' }} UTC
+                      </span>
+                    </div>
+                    <p class="small text-secondary mb-0 text-break">{{ item.description }}</p>
+                    <div>
+                      <a
+                        [routerLink]="['/projects', item.projectId]"
+                        class="small text-decoration-none tf-subtle-link fw-medium d-inline-flex align-items-center gap-1">
+                        <app-tf-icon name="folder-kanban" [size]="13" />
+                        <span>{{ item.projectName }}</span>
+                      </a>
+                    </div>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Minimal Frosted-Glass Side Panel: KPI Overview -->
+  <aside class="tf-kpi-side-panel" aria-label="Dashboard Summary">
+    <div [appSpotlightTilt]="'spot-only'" class="tf-card tf-kpi-panel-shell p-3 p-md-4 d-flex flex-column">
+      <div class="d-flex align-items-center justify-content-between pb-3 border-bottom">
+        <div>
+          <div class="tf-eyebrow">Metrics</div>
+          <h3 class="h6 fw-bold mb-0 text-dark">KPI Overview</h3>
+        </div>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary tf-mini-refresh"
+          title="Refresh KPI Metrics"
+          aria-label="Refresh KPI Metrics"
+          [disabled]="loadingSummary()"
+          (click)="loadDashboard()">
+          <app-tf-icon name="refresh-cw" [size]="13" [class.tf-spin]="loadingSummary()" />
+        </button>
+      </div>
+
+      @if (summaryError()) {
+        <div class="alert alert-danger d-flex flex-column gap-2 mt-3 mb-0 small" role="alert">
+          <div class="d-flex align-items-center gap-2">
+            <app-tf-icon name="alert-triangle" [size]="15" />
+            <span>Failed to load summary metrics: {{ summaryError() }}</span>
+          </div>
+          <div>
+            <button type="button" class="btn btn-sm btn-outline-danger" (click)="loadDashboard()">Retry</button>
           </div>
         </div>
       }
-    </div>
-  </section>
 
-  <!-- Section 2: Analytics Charts -->
-  <section class="row g-4" aria-label="Task Analytics">
-    <div class="col-12 col-lg-6">
-      <div [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4 h-100 d-flex flex-column">
-        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
-          <div class="d-flex align-items-center gap-2">
-            <span class="tf-kpi-icon tf-kpi-primary rounded-3 d-inline-flex align-items-center justify-content-center">
-              <app-tf-icon name="pie-chart" [size]="17" />
-            </span>
-            <div>
-              <h3 class="h6 fw-semibold mb-0 text-dark">Tasks by Status</h3>
-              <span class="text-secondary small">To Do · In Progress · In Review · Completed</span>
-            </div>
-          </div>
-          <a routerLink="/tasks" class="btn btn-sm btn-outline-secondary px-2 py-1 small">View Tasks</a>
-        </div>
-
-        @if (statsError()) {
-          <div class="alert alert-danger d-flex align-items-start gap-2 mb-0" role="alert">
-            <app-tf-icon name="alert-triangle" [size]="16" />
-            <div class="small">{{ statsError() }}</div>
-          </div>
-        } @else if (loadingStats()) {
-          <div class="tf-chart-placeholder placeholder-glow d-flex flex-column justify-content-center align-items-center gap-2">
-            <span class="placeholder col-5 rounded-circle" style="width: 140px; height: 140px;"></span>
-            <span class="placeholder col-7 rounded"></span>
-          </div>
-        } @else if (!hasStatusTasks()) {
-          <div class="tf-empty-box text-center text-secondary py-5">
-            <app-tf-icon name="pie-chart" [size]="28" class="text-secondary mb-2" />
-            <p class="small mb-0">No tasks in your accessible projects yet.</p>
-          </div>
-        } @else {
-          <div class="tf-chart-box">
-            <canvas
-              baseChart
-              [type]="'doughnut'"
-              [data]="statusChartData()"
-              [options]="statusChartOptions">
-            </canvas>
-          </div>
-        }
-      </div>
-    </div>
-
-    <div class="col-12 col-lg-6">
-      <div [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4 h-100 d-flex flex-column">
-        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
-          <div class="d-flex align-items-center gap-2">
-            <span class="tf-kpi-icon tf-kpi-info rounded-3 d-inline-flex align-items-center justify-content-center">
-              <app-tf-icon name="bar-chart-3" [size]="17" />
-            </span>
-            <div>
-              <h3 class="h6 fw-semibold mb-0 text-dark">Tasks by Priority</h3>
-              <span class="text-secondary small">Low · Medium · High · Critical</span>
-            </div>
-          </div>
-          <a routerLink="/tasks" class="btn btn-sm btn-outline-secondary px-2 py-1 small">Filter Tasks</a>
-        </div>
-
-        @if (statsError()) {
-          <div class="alert alert-danger d-flex align-items-start gap-2 mb-0" role="alert">
-            <app-tf-icon name="alert-triangle" [size]="16" />
-            <div class="small">{{ statsError() }}</div>
-          </div>
-        } @else if (loadingStats()) {
-          <div class="tf-chart-placeholder placeholder-glow d-flex flex-column justify-content-end gap-2">
-            <span class="placeholder col-12 rounded" style="height: 180px;"></span>
-            <span class="placeholder col-8 rounded"></span>
-          </div>
-        } @else if (!hasPriorityTasks()) {
-          <div class="tf-empty-box text-center text-secondary py-5">
-            <app-tf-icon name="bar-chart-3" [size]="28" class="text-secondary mb-2" />
-            <p class="small mb-0">Create or join a project with tasks to see priority distribution.</p>
-          </div>
-        } @else {
-          <div class="tf-chart-box">
-            <canvas
-              baseChart
-              [type]="'bar'"
-              [data]="priorityChartData()"
-              [options]="priorityChartOptions">
-            </canvas>
-          </div>
-        }
-      </div>
-    </div>
-  </section>
-
-  <!-- Section 3 & Section 4: Project Progress and Recent Activity -->
-  <section class="row g-4">
-    <div class="col-12 col-lg-6">
-      <div [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4 h-100">
-        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
-          <div>
-            <h3 class="h6 fw-semibold mb-0 text-dark">Project Completion Progress</h3>
-            <span class="text-secondary small">Completed tasks / total tasks per project</span>
-          </div>
-          <a routerLink="/projects" class="btn btn-sm btn-outline-secondary px-2 py-1 small">All Projects</a>
-        </div>
-
-        @if (progressError()) {
-          <div class="alert alert-danger d-flex align-items-start gap-2 mb-0" role="alert">
-            <app-tf-icon name="alert-triangle" [size]="16" />
-            <div class="small">{{ progressError() }}</div>
-          </div>
-        } @else if (loadingProgress()) {
-          <div class="d-flex flex-column gap-3 placeholder-glow">
-            @for (row of [1, 2, 3]; track row) {
-              <div>
-                <span class="placeholder col-6 rounded mb-2"></span>
-                <span class="placeholder col-12 rounded" style="height: 0.65rem;"></span>
+      <div class="tf-kpi-list mt-1">
+        @for (card of summaryCards; track card.key; let idx = $index) {
+          <div class="tf-kpi-row py-3 d-flex align-items-center justify-content-between gap-3 tf-stagger-item" [style.animation-delay.ms]="idx * 35">
+            <div class="min-w-0">
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="tf-kpi-label text-secondary">{{ card.title }}</span>
+                @if (card.dotTone === 'success') {
+                  <span class="tf-dot tf-dot-success" aria-hidden="true"></span>
+                } @else if (card.dotTone === 'danger' && (summary()?.overdueTasks ?? 0) > 0) {
+                  <span class="tf-dot tf-dot-danger" aria-hidden="true"></span>
+                }
               </div>
-            }
-          </div>
-        } @else if (projectProgress().length === 0) {
-          <div class="tf-empty-box text-center text-secondary py-4">
-            <app-tf-icon name="folder-x" [size]="28" class="text-secondary mb-2" />
-            <p class="small mb-0">No accessible projects found.</p>
-          </div>
-        } @else {
-          <div class="d-flex flex-column gap-3">
-            @for (project of projectProgress(); track project.projectId) {
-              <div class="tf-progress-row p-2 rounded-3">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-                  <a
-                    [routerLink]="['/projects', project.projectId]"
-                    class="fw-semibold text-dark text-decoration-none tf-project-link text-truncate">
-                    {{ project.projectName }}
-                  </a>
-                  <div class="d-flex align-items-center gap-2 small flex-shrink-0">
-                    <span class="text-secondary">
-                      {{ project.completedTasks }} / {{ project.totalTasks }} tasks
-                    </span>
-                    <span class="fw-semibold tf-pct-text">
-                      {{ project.completionPercentage }}%
-                    </span>
-                  </div>
-                </div>
+
+              @if (loadingSummary()) {
+                <span class="placeholder-glow d-block">
+                  <span class="placeholder col-5 rounded" style="height: 1.75rem;"></span>
+                </span>
+              } @else {
                 <div
-                  class="progress tf-progress"
-                  role="progressbar"
-                  [attr.aria-label]="project.projectName + ' completion progress'"
-                  [attr.aria-valuenow]="project.completionPercentage"
-                  aria-valuemin="0"
-                  aria-valuemax="100">
-                  <div
-                    class="progress-bar"
-                    [class.tf-bar-complete]="project.completionPercentage === 100"
-                    [style.width.%]="project.completionPercentage">
-                  </div>
+                  class="fs-3 fw-bold lh-1 tf-kpi-value"
+                  [class.text-danger]="card.key === 'overdueTasks' && (summary()?.overdueTasks ?? 0) > 0"
+                  [class.text-dark]="!(card.key === 'overdueTasks' && (summary()?.overdueTasks ?? 0) > 0)">
+                  {{ summary()?.[card.key] ?? 0 }}
                 </div>
-              </div>
-            }
+              }
+              <div class="tf-kpi-sub text-secondary mt-1">{{ card.subtitle }}</div>
+            </div>
+
+            <span class="tf-kpi-icon-minimal text-secondary flex-shrink-0">
+              <app-tf-icon [name]="card.icon" [size]="17" />
+            </span>
           </div>
         }
       </div>
     </div>
-
-    <div class="col-12 col-lg-6">
-      <div [appSpotlightTilt]="'spot-only'" class="tf-card p-3 p-md-4 h-100">
-        <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
-          <div>
-            <h3 class="h6 fw-semibold mb-0 text-dark">Recent Activity</h3>
-            <span class="text-secondary small">Latest workspace updates</span>
-          </div>
-          <app-status-badge label="Latest 10" tone="secondary" />
-        </div>
-
-        @if (activityError()) {
-          <div class="alert alert-danger d-flex align-items-start gap-2 mb-0" role="alert">
-            <app-tf-icon name="alert-triangle" [size]="16" />
-            <div class="small">{{ activityError() }}</div>
-          </div>
-        } @else if (loadingActivity()) {
-          <div class="d-flex flex-column gap-3 placeholder-glow">
-            @for (row of [1, 2, 3, 4]; track row) {
-              <div>
-                <span class="placeholder col-8 rounded mb-1"></span>
-                <span class="placeholder col-5 rounded"></span>
-              </div>
-            }
-          </div>
-        } @else if (recentActivity().length === 0) {
-          <div class="tf-empty-box text-center text-secondary py-4">
-            <app-tf-icon name="clock" [size]="28" class="text-secondary mb-2" />
-            <p class="small mb-0">No recent workspace activity recorded yet.</p>
-          </div>
-        } @else {
-          <ul class="list-group list-group-flush">
-            @for (item of recentActivity(); track item.id) {
-              <li class="list-group-item px-2 py-2 tf-activity-row rounded-3 border-0 border-bottom">
-                <div class="d-flex flex-column gap-1">
-                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                    <div class="d-flex flex-wrap align-items-center gap-2 min-w-0">
-                      <span class="fw-semibold small text-dark">{{ item.actorName }}</span>
-                      <app-status-badge
-                        [label]="formatActionLabel(item.action)"
-                        [tone]="getActionTone(item.action)" />
-                    </div>
-                    <span class="text-secondary small flex-shrink-0">
-                      {{ item.createdAt | date: 'MMM d, y, HH:mm' : 'UTC' }} UTC
-                    </span>
-                  </div>
-                  <p class="small text-secondary mb-0 text-break">{{ item.description }}</p>
-                  <div>
-                    <a
-                      [routerLink]="['/projects', item.projectId]"
-                      class="small text-decoration-none tf-cyan-link fw-medium d-inline-flex align-items-center gap-1">
-                      <app-tf-icon name="folder-kanban" [size]="13" />
-                      <span>{{ item.projectName }}</span>
-                    </a>
-                  </div>
-                </div>
-              </li>
-            }
-          </ul>
-        }
-      </div>
-    </div>
-  </section>
+  </aside>
 </div>

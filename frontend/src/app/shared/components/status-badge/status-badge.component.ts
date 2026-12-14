@@ -34,9 +34,9 @@ export type BadgeTone = 'success' | 'danger' | 'warning' | 'secondary' | 'primar
     }
 
     .tf-badge-primary {
-      background-color: #eef2ff;
-      color: #4338ca;
-      border-color: #c7d2fe;
+      background-color: #f4f4f5;
+      color: #09090b;
+      border-color: rgba(9, 9, 11, 0.15);
     }
 
     .tf-badge-success {
@@ -61,6 +61,36 @@ export type BadgeTone = 'success' | 'danger' | 'warning' | 'secondary' | 'primar
       background-color: #f1f5f9;
       color: #475569;
       border-color: #cbd5e1;
+    }
+
+    :host-context([data-tf-theme='black-dark']) .tf-badge-primary {
+      background-color: rgba(99, 102, 241, 0.18);
+      color: #a5b4fc;
+      border-color: rgba(99, 102, 241, 0.35);
+    }
+
+    :host-context([data-tf-theme='black-dark']) .tf-badge-success {
+      background-color: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    :host-context([data-tf-theme='black-dark']) .tf-badge-warning {
+      background-color: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    :host-context([data-tf-theme='black-dark']) .tf-badge-danger {
+      background-color: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    :host-context([data-tf-theme='black-dark']) .tf-badge-secondary {
+      background-color: rgba(161, 161, 170, 0.15);
+      color: #d4d4d8;
+      border-color: rgba(161, 161, 170, 0.28);
     }
   `
 })

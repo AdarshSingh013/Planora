@@ -1,0 +1,213 @@
+.tf-landing-shell {
+  position: relative;
+  background: transparent;
+}
+
+.tf-landing-nav {
+  background-color: var(--tf-header-bg);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border-color: var(--tf-border) !important;
+  z-index: 1030;
+}
+
+.tf-landing-container {
+  max-width: 1200px;
+}
+
+.tf-landing-nav .tf-landing-container {
+  height: 62px;
+}
+
+.tf-landing-main,
+.tf-landing-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.tf-brand-mark {
+  width: clamp(1.85rem, 3vw, 2.1rem);
+  height: clamp(1.85rem, 3vw, 2.1rem);
+  padding: 0.25rem;
+  border-radius: 10px;
+  background: #09090b;
+  color: #ffffff;
+}
+
+.tf-brand-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: invert(1);
+}
+
+:host-context([data-tf-theme='black-dark']) .tf-brand-mark {
+  background: #fafafa;
+  color: #09090b;
+
+  .tf-brand-logo {
+    filter: none;
+  }
+}
+
+.tf-brand-text {
+  font-size: 1.02rem;
+}
+
+.tf-landing-link {
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--tf-text-secondary);
+  text-decoration: none;
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: var(--tf-text-primary);
+  }
+}
+
+.tf-theme-switch {
+  background-color: var(--tf-bg-secondary);
+  border: 1px solid var(--tf-border);
+  border-radius: 999px;
+  gap: 2px;
+}
+
+.tf-theme-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--tf-text-secondary);
+  border-radius: 999px;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    color: var(--tf-text-primary);
+  }
+
+  &.tf-theme-active {
+    background-color: var(--tf-bg-surface);
+    color: var(--tf-text-primary);
+    box-shadow: 0 2px 6px rgba(9, 9, 11, 0.12);
+  }
+}
+
+.tf-hero-heading {
+  font-size: clamp(2rem, 5.5vw, 3.25rem);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+}
+
+.tf-hero-subtext {
+  font-size: 0.98rem;
+  max-width: 500px;
+}
+
+.tf-hero-bullet {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: var(--tf-text-primary);
+  flex-shrink: 0;
+}
+
+.tf-island-preview {
+  background: rgba(9, 9, 11, 0.88);
+  backdrop-filter: blur(20px);
+  color: #fafafa;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.35);
+}
+
+.tf-island-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+}
+
+.tf-island-sep {
+  color: #71717a;
+}
+
+.tf-win-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: var(--tf-border);
+  display: inline-block;
+}
+
+.tf-mini-col {
+  background-color: var(--tf-bg-elevated);
+  border: 1px solid var(--tf-border);
+}
+
+.tf-mini-col-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--tf-text-primary);
+}
+
+.tf-mini-count {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--tf-text-secondary);
+}
+
+.tf-mini-card {
+  background-color: var(--tf-bg-surface);
+  border: 1px solid var(--tf-border);
+}
+
+.tf-mini-bar {
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--tf-border);
+}
+
+.tf-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.16rem 0.52rem;
+  border-radius: 999px;
+  background-color: var(--tf-bg-elevated);
+  color: var(--tf-text-primary);
+  border: 1px solid var(--tf-border);
+}
+
+.tf-chip-success {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+.tf-chip-warning {
+  background-color: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+  border-color: rgba(245, 158, 11, 0.25);
+}
+
+.tf-chip-danger {
+  background-color: rgba(239, 68, 68, 0.14);
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.25);
+}
+
+@media (max-width: 575.98px) {
+  .tf-hero-subtext {
+    font-size: 0.92rem;
+  }
+}

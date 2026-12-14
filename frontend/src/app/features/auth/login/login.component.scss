@@ -10,9 +10,27 @@
 }
 
 .tf-auth-logo {
-  width: 3.1rem;
-  height: 3.1rem;
-  background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
+  width: clamp(2.65rem, 6vw, 3.25rem);
+  height: clamp(2.65rem, 6vw, 3.25rem);
+  padding: clamp(0.4rem, 1vw, 0.52rem);
+  background: linear-gradient(135deg, #09090b 0%, #3f3f46 100%);
   color: #ffffff;
-  box-shadow: 0 8px 22px rgba(79, 70, 229, 0.28);
+  box-shadow: 0 10px 24px -6px rgba(9, 9, 11, 0.28);
+}
+
+.tf-brand-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: invert(1);
+}
+
+:host-context([data-tf-theme='black-dark']) .tf-auth-logo {
+  background: linear-gradient(135deg, #fafafa 0%, #d4d4d8 100%);
+  color: #09090b;
+
+  .tf-brand-logo {
+    filter: none;
+  }
 }

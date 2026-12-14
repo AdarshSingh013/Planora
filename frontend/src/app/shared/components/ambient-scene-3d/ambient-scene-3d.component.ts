@@ -55,7 +55,19 @@ interface OrbitParticle {
       z-index: 0;
       pointer-events: none;
       overflow: hidden;
-      background: linear-gradient(160deg, #f8fafc 0%, #f1f5fb 48%, #eef4ff 100%);
+      background: radial-gradient(circle at 18% 12%, #ffffff 0%, #f4f4f6 48%, #dedee4 100%);
+      transition: background 0.25s ease;
+    }
+
+    :host-context([data-tf-theme='black-dark']) .tf-scene-layer {
+      background: radial-gradient(circle at 80% 18%, rgba(255, 255, 255, 0.05), transparent 42%),
+        radial-gradient(circle at 20% 82%, rgba(161, 161, 170, 0.04), transparent 45%),
+        #060608;
+    }
+
+    :host-context([data-tf-theme='black-dark']) .tf-grid-overlay {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+      opacity: 0.45;
     }
 
     .tf-3d-canvas {
@@ -69,17 +81,17 @@ interface OrbitParticle {
     .tf-grid-overlay {
       position: absolute;
       inset: 0;
-      background-image: radial-gradient(rgba(79, 70, 229, 0.09) 1px, transparent 1px);
+      background-image: radial-gradient(rgba(9, 9, 11, 0.075) 1px, transparent 1px);
       background-size: 28px 28px;
       mask-image: radial-gradient(circle at 55% 40%, rgba(0, 0, 0, 0.85), transparent 80%);
-      opacity: 0.65;
+      opacity: 0.55;
     }
 
     .tf-aurora {
       position: absolute;
       border-radius: 999px;
-      filter: blur(80px);
-      opacity: 0.42;
+      filter: blur(90px);
+      opacity: 0.55;
       animation: tf-aurora-drift 18s ease-in-out infinite alternate;
     }
 
@@ -90,7 +102,7 @@ interface OrbitParticle {
       max-height: 580px;
       top: -14%;
       right: -8%;
-      background: radial-gradient(circle, rgba(99, 102, 241, 0.28), rgba(99, 102, 241, 0));
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0));
     }
 
     .tf-aurora-cyan {
@@ -100,7 +112,7 @@ interface OrbitParticle {
       max-height: 500px;
       bottom: -12%;
       left: -8%;
-      background: radial-gradient(circle, rgba(6, 182, 212, 0.25), rgba(6, 182, 212, 0));
+      background: radial-gradient(circle, rgba(161, 161, 170, 0.24), rgba(161, 161, 170, 0));
       animation-delay: -6s;
     }
 
@@ -111,8 +123,16 @@ interface OrbitParticle {
       max-height: 420px;
       top: 38%;
       left: 38%;
-      background: radial-gradient(circle, rgba(139, 92, 246, 0.16), rgba(139, 92, 246, 0));
+      background: radial-gradient(circle, rgba(212, 212, 216, 0.22), rgba(212, 212, 216, 0));
       animation-delay: -11s;
+    }
+
+    :host-context([data-tf-theme='black-dark']) .tf-aurora-indigo {
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.08), transparent);
+    }
+
+    :host-context([data-tf-theme='black-dark']) .tf-aurora-cyan {
+      background: radial-gradient(circle, rgba(161, 161, 170, 0.07), transparent);
     }
 
     @keyframes tf-aurora-drift {
@@ -319,6 +339,12 @@ export class AmbientScene3dComponent implements AfterViewInit, OnDestroy {
     const ry = this.angleY + this.smoothPointerX * 0.35;
     const rx = this.angleX - this.smoothPointerY * 0.28;
 
+    const isDarkTheme =
+      typeof document !== 'undefined' &&
+      document.documentElement.getAttribute('data-tf-theme') === 'black-dark';
+    const strokeRgb = isDarkTheme ? '244, 244, 245' : '24, 24, 27';
+    const ringAlpha = isDarkTheme ? '0.14' : '0.1';
+
     // 1. Orbital ring
     const ringPts = this.ringVertices.map((v) => this.project(v, radius, cx, cy, rx * 0.85, ry * 0.7));
     ctx.beginPath();
@@ -331,7 +357,7 @@ export class AmbientScene3dComponent implements AfterViewInit, OnDestroy {
       }
     }
     ctx.closePath();
-    ctx.strokeStyle = 'rgba(6, 182, 212, 0.16)';
+    ctx.strokeStyle = `rgba(${strokeRgb}, ${ringAlpha})`;
     ctx.lineWidth = 1.25;
     ctx.stroke();
 
@@ -341,21 +367,21 @@ export class AmbientScene3dComponent implements AfterViewInit, OnDestroy {
       const a = projected[i];
       const b = projected[j];
       const depth = (a.z + b.z) * 0.5;
-      const alpha = Math.max(0.05, Math.min(0.24, 0.14 + depth * 0.09));
+      const alpha = Math.max(0.04, Math.min(0.2, 0.11 + depth * 0.08));
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
-      ctx.strokeStyle = `rgba(79, 70, 229, ${alpha.toFixed(3)})`;
-      ctx.lineWidth = depth > 0 ? 1.45 : 0.9;
+      ctx.strokeStyle = `rgba(${strokeRgb}, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = depth > 0 ? 1.4 : 0.85;
       ctx.stroke();
     }
 
     // 3. Icosahedron vertices
     for (const p of projected) {
-      const alpha = Math.max(0.12, Math.min(0.42, 0.24 + p.z * 0.16));
+      const alpha = Math.max(0.09, Math.min(0.32, 0.18 + p.z * 0.12));
       ctx.beginPath();
-      ctx.arc(p.x, p.y, Math.max(1.8, 3.1 * p.scale), 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(79, 70, 229, ${alpha.toFixed(3)})`;
+      ctx.arc(p.x, p.y, Math.max(1.8, 2.9 * p.scale), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${strokeRgb}, ${alpha.toFixed(3)})`;
       ctx.fill();
     }
 

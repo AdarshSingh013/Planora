@@ -29,14 +29,14 @@ import { Component, computed, input, output } from '@angular/core';
   `,
   styles: `
     .tf-pagination .page-link {
-      background-color: #ffffff;
+      background-color: var(--tf-bg-surface);
       border-color: var(--tf-border);
       color: var(--tf-text-secondary);
       transition: background-color 0.15s ease, color 0.15s ease;
     }
 
     .tf-pagination .page-link:hover {
-      background-color: #f1f5f9;
+      background-color: var(--tf-bg-elevated);
       color: var(--tf-text-primary);
     }
 

@@ -1,13 +1,34 @@
 .tf-shell {
   position: relative;
   background: transparent;
+  width: 100%;
+  min-height: 100dvh;
 }
 
+.tf-main-column,
 .tf-main-content {
   position: relative;
   z-index: 1;
 }
 
+.tf-main-column {
+  min-width: 0;
+  width: 100%;
+  transition: margin-left 220ms cubic-bezier(0.22, 1, 0.36, 1), width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 992px) {
+  .tf-main-column {
+    margin-left: 244px;
+    width: calc(100% - 244px);
+  }
+
+  .tf-shell-collapsed .tf-main-column {
+    margin-left: 72px;
+    width: calc(100% - 72px);
+  }
+}
+
 .tf-workspace-container {
-  max-width: 1400px;
+  max-width: 1480px;
 }

@@ -1,0 +1,266 @@
+<div class="tf-landing-shell min-vh-100 d-flex flex-column">
+  <app-ambient-scene-3d />
+
+  <!-- Top Landing Navigation (Apple Glass) -->
+  <header class="tf-landing-nav sticky-top border-bottom px-3 px-lg-4">
+    <div class="tf-landing-container mx-auto d-flex align-items-center justify-content-between gap-3">
+      <a routerLink="/" class="d-flex align-items-center gap-2 text-decoration-none">
+        <span class="tf-brand-mark d-inline-flex align-items-center justify-content-center flex-shrink-0">
+          <img src="logo.png" alt="Planora logo" class="tf-brand-logo" />
+        </span>
+        <span class="fw-bold text-dark tf-brand-text">Planora</span>
+      </a>
+
+      <nav class="d-none d-md-flex align-items-center gap-4" aria-label="Landing navigation">
+        <a href="#features" class="tf-landing-link">Features</a>
+        <a href="#workflow" class="tf-landing-link">Workflow</a>
+        <a href="#roles" class="tf-landing-link">Roles</a>
+        <a routerLink="/board" class="tf-landing-link">Board</a>
+      </nav>
+
+      <div class="d-flex align-items-center gap-2">
+        <!-- Sun / Moon Icon-Only Theme Switch -->
+        <div class="tf-theme-switch d-inline-flex align-items-center p-1" role="group" aria-label="Theme switcher">
+          <button
+            type="button"
+            class="tf-theme-btn"
+            [class.tf-theme-active]="!isDark()"
+            (click)="themeService.setTheme('white-navy')"
+            aria-label="Light theme"
+            title="Light theme">
+            <app-tf-icon name="sun" [size]="14" />
+          </button>
+          <button
+            type="button"
+            class="tf-theme-btn"
+            [class.tf-theme-active]="isDark()"
+            (click)="themeService.setTheme('black-dark')"
+            aria-label="Dark theme"
+            title="Dark theme">
+            <app-tf-icon name="moon" [size]="14" />
+          </button>
+        </div>
+
+        @if (isAuthenticated()) {
+          <a routerLink="/dashboard" class="btn btn-primary btn-sm px-3 d-inline-flex align-items-center gap-1">
+            <span>Open Dashboard</span>
+            <app-tf-icon name="arrow-right" [size]="14" />
+          </a>
+        } @else {
+          <a routerLink="/login" class="btn btn-outline-secondary btn-sm px-3">Sign In</a>
+          <a routerLink="/register" class="btn btn-primary btn-sm px-3">Get Started</a>
+        }
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section (NexHire Monochrome Studio Style) -->
+  <main class="tf-landing-main flex-grow-1 px-3 px-lg-4 py-5">
+    <div class="tf-landing-container mx-auto">
+      <section class="row g-5 align-items-center py-3 py-lg-5">
+        <div class="col-12 col-lg-6 tf-page">
+          <div class="tf-eyebrow mb-3">WORKSPACE &amp; DELIVERY PLATFORM</div>
+
+          <h1 class="display-4 fw-bold mb-3 tf-hero-heading">
+            <span class="tf-gradient-text d-block">Ship projects.</span>
+            <span class="tf-gradient-text d-block">Track progress.</span>
+            <span class="tf-muted-accent d-block">Move with clarity.</span>
+          </h1>
+
+          <p class="text-secondary mb-4 tf-hero-subtext">
+            Planora unifies role-scoped projects, interactive Kanban workflows, real-time SQL analytics,
+            and automated deadline reminders in one focused workspace.
+          </p>
+
+          <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+            @if (isAuthenticated()) {
+              <a routerLink="/dashboard" class="btn btn-primary px-4 py-2 d-inline-flex align-items-center gap-2">
+                <span>Open Dashboard</span>
+                <app-tf-icon name="arrow-right" [size]="16" />
+              </a>
+            } @else {
+              <a routerLink="/register" class="btn btn-primary px-4 py-2 d-inline-flex align-items-center gap-2">
+                <span>Get Started</span>
+                <app-tf-icon name="arrow-right" [size]="16" />
+              </a>
+              <a routerLink="/login" class="btn btn-outline-secondary px-4 py-2">Sign In</a>
+            }
+          </div>
+
+          <ul class="list-unstyled d-flex flex-column gap-2 mb-0 small text-secondary">
+            <li class="d-flex align-items-center gap-2">
+              <span class="tf-hero-bullet"></span>
+              <span>Role-verified access for Admins, Project Managers, and Team Members</span>
+            </li>
+            <li class="d-flex align-items-center gap-2">
+              <span class="tf-hero-bullet"></span>
+              <span>Drag-and-drop Kanban boards with optimistic status persistence</span>
+            </li>
+            <li class="d-flex align-items-center gap-2">
+              <span class="tf-hero-bullet"></span>
+              <span>Real database KPIs, charts, comments, and UTC due-date alerts</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Floating Glass Product Preview Card -->
+        <div class="col-12 col-lg-6">
+          <div class="tf-preview-wrapper position-relative">
+            <!-- Dynamic Island Pill Preview -->
+            <div class="tf-island-preview mx-auto mb-3 d-inline-flex align-items-center gap-2">
+              <span class="tf-island-dot"></span>
+              <span>Workspace Live</span>
+              <span class="tf-island-sep">·</span>
+              <span>4 Columns Active</span>
+            </div>
+
+            <div [appSpotlightTilt]="true" [tiltMax]="4" class="tf-card p-3 p-md-4 tf-preview-window">
+              <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="tf-win-dot"></span>
+                  <span class="tf-win-dot"></span>
+                  <span class="tf-win-dot"></span>
+                  <span class="ms-2 small fw-semibold text-dark">Release Sprint · Kanban</span>
+                </div>
+                <span class="tf-eyebrow">PostgreSQL</span>
+              </div>
+
+              <div class="row g-2">
+                <div class="col-4">
+                  <div class="tf-mini-col p-2 rounded-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <span class="tf-mini-col-title">To Do</span>
+                      <span class="tf-mini-count">3</span>
+                    </div>
+                    <div class="tf-mini-card p-2 rounded-2 mb-2">
+                      <div class="tf-mini-bar w-75 mb-2"></div>
+                      <span class="tf-chip">Admin</span>
+                    </div>
+                    <div class="tf-mini-card p-2 rounded-2">
+                      <div class="tf-mini-bar w-100 mb-2"></div>
+                      <span class="tf-chip tf-chip-danger">High</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-4">
+                  <div class="tf-mini-col p-2 rounded-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <span class="tf-mini-col-title">In Progress</span>
+                      <span class="tf-mini-count">2</span>
+                    </div>
+                    <div class="tf-mini-card p-2 rounded-2 mb-2">
+                      <div class="tf-mini-bar w-100 mb-2"></div>
+                      <span class="tf-chip tf-chip-warning">Review</span>
+                    </div>
+                    <div class="tf-mini-card p-2 rounded-2">
+                      <div class="tf-mini-bar w-50 mb-2"></div>
+                      <span class="tf-chip">PM</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-4">
+                  <div class="tf-mini-col p-2 rounded-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <span class="tf-mini-col-title">Completed</span>
+                      <span class="tf-mini-count">5</span>
+                    </div>
+                    <div class="tf-mini-card p-2 rounded-2 mb-2">
+                      <div class="d-flex align-items-center gap-1 mb-1">
+                        <app-tf-icon name="check-circle-2" [size]="12" class="text-success" />
+                        <div class="tf-mini-bar w-75"></div>
+                      </div>
+                      <span class="tf-chip tf-chip-success">Done</span>
+                    </div>
+                    <div class="tf-mini-card p-2 rounded-2">
+                      <div class="d-flex align-items-center gap-1 mb-1">
+                        <app-tf-icon name="check-circle-2" [size]="12" class="text-success" />
+                        <div class="tf-mini-bar w-50"></div>
+                      </div>
+                      <span class="tf-chip tf-chip-success">Verified</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Minimal Bento Features Section -->
+      <section id="features" class="py-4 py-lg-5">
+        <div class="row g-4">
+          <div id="roles" class="col-12 col-md-4 tf-stagger-item">
+            <div [appSpotlightTilt]="true" [tiltMax]="4" class="tf-card p-4 h-100 d-flex flex-column justify-content-between">
+              <div>
+                <span class="tf-module-icon mb-3">
+                  <app-tf-icon name="shield-check" [size]="19" />
+                </span>
+                <h2 class="h5 fw-bold mb-2 text-dark">Role-Based Access Control</h2>
+                <p class="small text-secondary mb-3">
+                  Granular visibility and action rules verified against the database on every request.
+                </p>
+              </div>
+              <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+                <span class="tf-chip">Admin</span>
+                <span class="tf-chip">Project Manager</span>
+                <span class="tf-chip">Team Member</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="workflow" class="col-12 col-md-4 tf-stagger-item" style="animation-delay: 60ms;">
+            <div [appSpotlightTilt]="true" [tiltMax]="4" class="tf-card p-4 h-100 d-flex flex-column justify-content-between">
+              <div>
+                <span class="tf-module-icon mb-3">
+                  <app-tf-icon name="columns-3" [size]="19" />
+                </span>
+                <h2 class="h5 fw-bold mb-2 text-dark">Interactive Kanban Boards</h2>
+                <p class="small text-secondary mb-3">
+                  Drag-and-drop task columns with optimistic UI updates, rollback on errors, and comments.
+                </p>
+              </div>
+              <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+                <span class="tf-chip">To Do</span>
+                <span class="tf-chip">In Progress</span>
+                <span class="tf-chip">In Review</span>
+                <span class="tf-chip tf-chip-success">Completed</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-4 tf-stagger-item" style="animation-delay: 120ms;">
+            <div [appSpotlightTilt]="true" [tiltMax]="4" class="tf-card p-4 h-100 d-flex flex-column justify-content-between">
+              <div>
+                <span class="tf-module-icon mb-3">
+                  <app-tf-icon name="bar-chart-3" [size]="19" />
+                </span>
+                <h2 class="h5 fw-bold mb-2 text-dark">Live Analytics &amp; Reminders</h2>
+                <p class="small text-secondary mb-3">
+                  Database-computed completion metrics, activity feeds, and hourly UTC deadline notifications.
+                </p>
+              </div>
+              <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+                <span class="tf-chip">Status Charts</span>
+                <span class="tf-chip">Activity Feed</span>
+                <span class="tf-chip tf-chip-danger">Due Alerts</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="tf-landing-footer border-top px-3 px-lg-4 py-4">
+    <div class="tf-landing-container mx-auto d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 small text-secondary">
+      <span class="tf-eyebrow">Planora · Enterprise Workspace</span>
+      <div class="d-flex align-items-center gap-3">
+        <a routerLink="/login" class="text-decoration-none text-secondary">Sign In</a>
+        <a routerLink="/register" class="text-decoration-none text-secondary">Register</a>
+        <a routerLink="/dashboard" class="text-decoration-none text-secondary">Dashboard</a>
+      </div>
+    </div>
+  </footer>
+</div>

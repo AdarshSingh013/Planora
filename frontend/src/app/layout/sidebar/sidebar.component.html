@@ -1,0 +1,102 @@
+@if (mobileOpen()) {
+  <div class="tf-sidebar-backdrop d-lg-none" (click)="closeMobile()"></div>
+}
+
+<aside
+  class="tf-sidebar d-flex flex-column h-100"
+  [class.tf-sidebar-collapsed]="collapsed()"
+  [class.tf-sidebar-mobile-open]="mobileOpen()"
+  aria-label="Workspace navigation">
+  <!-- Brand + Collapse Toggle -->
+  <div class="tf-sidebar-header d-flex align-items-center justify-content-between px-3">
+    <a
+      routerLink="/"
+      class="d-flex align-items-center gap-2 text-decoration-none overflow-hidden"
+      title="Planora Home / About"
+      (click)="closeMobile()">
+      <span class="tf-brand-mark d-inline-flex align-items-center justify-content-center flex-shrink-0">
+        <img src="logo.png" alt="Planora logo" class="tf-brand-logo" />
+      </span>
+      @if (!collapsed()) {
+        <span class="fw-bold text-white tf-brand-text text-truncate">Planora</span>
+      }
+    </a>
+
+    <button
+      type="button"
+      class="tf-collapse-btn d-none d-lg-inline-flex align-items-center justify-content-center"
+      [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+      [attr.aria-expanded]="!collapsed()"
+      [title]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+      (click)="toggleCollapse()">
+      <app-tf-icon [name]="collapsed() ? 'panel-left-open' : 'panel-left-close'" [size]="16" />
+    </button>
+
+    <button
+      type="button"
+      class="tf-collapse-btn d-inline-flex d-lg-none align-items-center justify-content-center"
+      aria-label="Close navigation menu"
+      (click)="closeMobile()">
+      <app-tf-icon name="x" [size]="16" />
+    </button>
+  </div>
+
+  <!-- Vertical Navigation Links -->
+  <nav class="tf-sidebar-nav flex-grow-1 px-2 py-3 d-flex flex-column gap-1">
+    @if (!collapsed()) {
+      <div class="tf-nav-group-label px-2 mb-1">Workspace</div>
+    }
+    @for (item of navItems(); track item.route) {
+      <a
+        [routerLink]="item.route"
+        routerLinkActive="tf-side-active"
+        [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+        class="tf-side-link d-flex align-items-center gap-3"
+        [title]="item.label"
+        (click)="closeMobile()">
+        <span class="tf-side-icon">
+          <app-tf-icon [name]="item.icon" [size]="18" />
+        </span>
+        @if (!collapsed()) {
+          <span class="tf-side-label text-truncate">{{ item.label }}</span>
+        }
+      </a>
+    }
+
+    <div class="mt-auto pt-3 border-top tf-sidebar-divider">
+      <a
+        routerLink="/"
+        class="tf-side-link d-flex align-items-center gap-3"
+        title="About Planora Landing Page"
+        (click)="closeMobile()">
+        <span class="tf-side-icon">
+          <app-tf-icon name="sparkles" [size]="17" />
+        </span>
+        @if (!collapsed()) {
+          <span class="tf-side-label text-truncate">Product Overview</span>
+        }
+      </a>
+    </div>
+  </nav>
+
+  <!-- Pinned User Footer -->
+  @if (currentUser(); as user) {
+    <div class="tf-sidebar-footer p-2 border-top tf-sidebar-divider">
+      <a
+        routerLink="/profile"
+        class="tf-user-card d-flex align-items-center gap-2 p-2 rounded-3 text-decoration-none"
+        [title]="user.fullName + ' (' + roleLabel() + ')'"
+        (click)="closeMobile()">
+        <span class="tf-user-avatar d-inline-flex align-items-center justify-content-center flex-shrink-0">
+          {{ initials() }}
+        </span>
+        @if (!collapsed()) {
+          <div class="min-w-0 flex-grow-1">
+            <div class="small fw-semibold text-white text-truncate">{{ user.fullName }}</div>
+            <div class="tf-user-role text-truncate">{{ roleLabel() }}</div>
+          </div>
+        }
+      </a>
+    </div>
+  }
+</aside>
